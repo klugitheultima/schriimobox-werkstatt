@@ -103,9 +103,15 @@ class Seite(QWidget):
         f2 = QFormLayout(gs)
         self.sd_name = QLineEdit(); self.sd_name.setMaxLength(11)
         self.sd_name.setToolTip("Datenträgername beim Formatieren, höchstens 11 Zeichen (FAT32)")
-        self.widmung = QLineEdit(); self.widmung.setPlaceholderText("z. B. Für unsere Schriimobox")
+        # Widmung wird nur an einer Stelle eingestellt: Seite „Karten & Aufkleber“
+        self.widmung = QLabel(); self.widmung.setWordWrap(True)
+        wz = QWidget(); wl = QHBoxLayout(wz); wl.setContentsMargins(0, 0, 0, 0)
+        wl.addWidget(self.widmung, 1)
+        wb = QPushButton("→ einstellen unter „Karten & Aufkleber“")
+        wb.clicked.connect(lambda: self.fenster.gehe_zu("karten") if hasattr(self.fenster, "gehe_zu") else None)
+        wl.addWidget(wb)
         f2.addRow("Name der SD-Karte:", self.sd_name)
-        f2.addRow("Widmung auf Aufklebern:", self.widmung)
+        f2.addRow("Widmung auf Aufklebern:", wz)
         v.addWidget(gs)
 
         ga = QGroupBox("Audio-Ziel (so wird Musik umgewandelt)")
@@ -155,7 +161,7 @@ class Seite(QWidget):
         e = config.aktuell()
         for n, pf in self.felder.items():
             pf.eingabe.setText(getattr(e, n))
-        self.sd_name.setText(e.sd_name); self.widmung.setText(e.widmung)
+        self.sd_name.setText(e.sd_name); self.widmung.setText(f"„{e.widmung}“" if e.widmung else "(keine)")
         a = e.audio
         self.bitrate.setValue(int(a.get("bitrate_k", 128)))
         for box, schl, std in ((self.abtast, "abtastrate", 44100), (self.kanaele, "kanaele", 2)):
@@ -172,7 +178,6 @@ class Seite(QWidget):
         for n, pf in self.felder.items():
             setattr(e, n, pf.eingabe.text().strip())
         e.sd_name = self.sd_name.text().strip().upper() or "SCHRIIMOBOX"
-        e.widmung = self.widmung.text().strip()
         e.audio.update({"bitrate_k": self.bitrate.value(), "abtastrate": self.abtast.currentData(),
                         "kanaele": self.kanaele.currentData(), "lufs": self.lufs.value(),
                         "spitze_dbfs": self.spitze.value(), "tags_entfernen": self.tags.isChecked()})

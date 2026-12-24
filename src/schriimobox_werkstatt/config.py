@@ -45,7 +45,11 @@ class Einstellungen:
     firmware: str = ""           # leer = <projekt>/firmware
     anleitung: str = ""          # leer = <projekt>/doku
     sd_name: str = "SCHRIIMOBOX" # Datenträgername beim Formatieren (max. 11 Zeichen)
-    widmung: str = ""            # Text unten auf Kartenaufklebern, z. B. "Für unsere Schriimobox"
+    widmung: str = ""            # Text unten auf Kartenaufklebern (fertig, wird aus den widmung_*-Feldern gebildet)
+    widmung_name: str = ""       # für wen ist die Box (Name des Kindes)
+    widmung_box: str = "Schriimobox"  # Name der Box
+    widmung_vorlage: str = "keine"    # Schlüssel aus WIDMUNG_VORLAGEN
+    widmung_eigen: str = ""      # freier Text bei Vorlage "eigen"
     # Audio-Ziel (Voreinstellung wie bisher erprobt)
     audio: dict = field(default_factory=lambda: {
         "bitrate_k": 128, "abtastrate": 44100, "kanaele": 2,
@@ -137,8 +141,72 @@ def laden() -> Einstellungen:
                         getattr(e, k)[kk] = vv
             elif isinstance(v, type(alt)):
                 setattr(e, k, v)
+    widmung_abgleichen(e)
     _AKTUELL = e
     return e
+
+
+# ---- Widmung auf den Kartenaufklebern ---------------------------------------
+# Schlüssel -> Anzeige. Platzhalter {name} = Kind, {box} = Name der Box.
+WIDMUNG_VORLAGEN = {
+    "Für {name}s {box}": "Für {name}s {box}",
+    "Für {name}’s {box}": "Für {name}’s {box}",
+    "{box} von {name}": "{box} von {name}",
+    "Meine {box}": "Meine {box} (ohne Namen)",
+    "eigen": "Eigener Text …",
+    "keine": "Keine Widmung",
+}
+_WIDMUNG_MUSTER = [   # zum Zurückrechnen eines alten Textes
+    ("Für {name}’s {box}", r"Für (?P<name>.+?)’s (?P<box>.+)"),
+    ("Für {name}s {box}", r"Für (?P<name>[^'’]+?)s (?P<box>.+)"),
+    ("{box} von {name}", r"(?P<box>.+?) von (?P<name>.+)"),
+    ("Meine {box}", r"Meine (?P<box>.+)"),
+]
+
+
+def widmung_bilden(name: str, box: str, vorlage: str, eigen: str = "") -> str:
+    """Fertigen Widmungstext bilden. Ohne Namen wird aus einer Namens-Vorlage „Meine {box}“."""
+    name, box = name.strip(), box.strip() or "Schriimobox"
+    if vorlage == "keine":
+        return ""
+    if vorlage == "eigen":
+        return eigen.strip()
+    if vorlage not in WIDMUNG_VORLAGEN:
+        vorlage = "Für {name}s {box}"
+    if "{name}" in vorlage and not name:
+        vorlage = "Meine {box}"
+    return vorlage.replace("{name}", name).replace("{box}", box)
+
+
+def widmung_zerlegen(text: str) -> dict:
+    """Alten fertigen Text in Felder zurückrechnen (so, dass genau derselbe Text herauskommt)."""
+    import re
+    t = text.strip()
+    if not t:
+        return {"widmung_vorlage": "keine"}
+    for vorlage, muster in _WIDMUNG_MUSTER:
+        m = re.fullmatch(muster, t)
+        if m:
+            d = m.groupdict()
+            felder = {"widmung_vorlage": vorlage, "widmung_name": d.get("name", ""), "widmung_box": d["box"]}
+            if widmung_bilden(felder["widmung_name"], felder["widmung_box"], vorlage) == t:
+                return felder
+    return {"widmung_vorlage": "eigen", "widmung_eigen": t}
+
+
+def widmung_abgleichen(e: Einstellungen) -> None:
+    """Der fertige Text e.widmung ist maßgeblich: passen die Felder nicht dazu (alte Einstellungsdatei
+    oder von Hand geändert), werden sie daraus zurückgerechnet."""
+    if widmung_bilden(e.widmung_name, e.widmung_box, e.widmung_vorlage, e.widmung_eigen) != e.widmung:
+        for k, v in widmung_zerlegen(e.widmung).items():
+            setattr(e, k, v)
+
+
+def widmung_setzen(e: Einstellungen, name: str, box: str, vorlage: str, eigen: str = "") -> str:
+    """Felder setzen und e.widmung neu bilden. Gibt den Text zurück."""
+    e.widmung_name, e.widmung_box, e.widmung_vorlage, e.widmung_eigen = name, box, vorlage, eigen
+    e.widmung = widmung_bilden(name, box, vorlage, eigen)
+    return e.widmung
 
 
 def aktuell() -> Einstellungen:

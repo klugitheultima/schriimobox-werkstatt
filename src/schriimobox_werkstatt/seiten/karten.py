@@ -12,6 +12,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QColorDialog, QComb
                                QListWidgetItem, QPushButton, QScrollArea, QSpinBox, QSplitter,
                                QTableWidget, QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from html import escape as html_escape
+
 from .. import config
 from ..aufkleber import modell, zeichnen
 from ..aufkleber.grafiken import BILDER, NAMEN
@@ -316,6 +318,8 @@ class Seite(QWidget):
         innen = QWidget(); l = QVBoxLayout(innen)
         links = QVBoxLayout()
 
+        links.addWidget(self._baue_widmung())
+
         g = QGroupBox("Etikettenbogen (Maße in mm)")
         form = QFormLayout(g)
         def zahl(lo, hi, schritt=0.5, dez=1):
@@ -331,7 +335,6 @@ class Seite(QWidget):
         self.l_ecken = zahl(0, 10, 0.2)
         self.l_schnitt = QCheckBox("Schnittlinie (gestrichelt) um jeden Aufkleber")
         self.l_schnitt.toggled.connect(self._layout_geaendert)
-        self.l_widmung = QCheckBox("Widmung drucken"); self.l_widmung.toggled.connect(self._layout_geaendert)
         form.addRow("Aufkleber Breite × Höhe:", self._paar(self.l_breite, self.l_hoehe))
         form.addRow("Spalten × Zeilen:", self._paar(self.l_spalten, self.l_zeilen))
         form.addRow("Lücke waagerecht / senkrecht:", self._paar(self.l_lx, self.l_ly))
@@ -339,9 +342,6 @@ class Seite(QWidget):
         form.addRow("Rand links / oben:", self._paar(self.l_rl, self.l_ro))
         form.addRow("Eckenradius:", self.l_ecken)
         form.addRow("", self.l_schnitt)
-        form.addRow("", self.l_widmung)
-        self.l_widmung_text = QLabel(); self.l_widmung_text.setProperty("rolle", "hinweis"); self.l_widmung_text.setWordWrap(True)
-        form.addRow("", self.l_widmung_text)
         b = QPushButton("Standard (A4, 2 × 5, 85 × 53,5 mm)"); b.clicked.connect(self._layout_standard)
         form.addRow("", b)
         links.addWidget(g)
@@ -385,6 +385,76 @@ class Seite(QWidget):
         sa = QScrollArea(); sa.setWidgetResizable(True); sa.setWidget(innen)
         return sa
 
+    def _baue_widmung(self) -> QWidget:
+        g = QGroupBox("Widmung unten auf jedem Aufkleber")
+        f = QFormLayout(g)
+        self.w_name = QLineEdit(); self.w_name.setPlaceholderText("Name des Kindes, z. B. Mia")
+        self.w_box = QLineEdit(); self.w_box.setPlaceholderText("Schriimobox")
+        self.w_box.setToolTip("Normalerweise „Schriimobox“ stehen lassen")
+        self.w_vorlage = QComboBox()
+        for schl, anzeige in config.WIDMUNG_VORLAGEN.items():
+            self.w_vorlage.addItem(anzeige, schl)
+        self.w_eigen = QLineEdit(); self.w_eigen.setPlaceholderText("eigener Text, z. B. Für unsere Schriimobox")
+        self.w_ergebnis = QLabel(); self.w_ergebnis.setWordWrap(True)
+        f.addRow("Für wen ist die Box?", self.w_name)
+        f.addRow("Name der Box:", self.w_box)
+        f.addRow("Form:", self.w_vorlage)
+        self.w_eigen_zeile = QLabel("Eigener Text:")
+        f.addRow(self.w_eigen_zeile, self.w_eigen)
+        f.addRow("Ergibt:", self.w_ergebnis)
+        self.w_name.textEdited.connect(self._widmung_name_getippt)
+        self.w_box.textEdited.connect(self._widmung_geaendert)
+        self.w_eigen.textEdited.connect(self._widmung_geaendert)
+        self.w_vorlage.currentIndexChanged.connect(self._widmung_geaendert)
+        self._widmung_zeit = QTimer(self, singleShot=True, interval=600, timeout=self._widmung_speichern)
+        return g
+
+    def _widmung_ins_formular(self):
+        e = config.aktuell()
+        self._laedt = True
+        self.w_name.setText(e.widmung_name); self.w_box.setText(e.widmung_box)
+        i = self.w_vorlage.findData(e.widmung_vorlage); self.w_vorlage.setCurrentIndex(max(0, i))
+        self.w_eigen.setText(e.widmung_eigen)
+        self._laedt = False
+        self._widmung_anzeigen()
+
+    def _widmung_anzeigen(self):
+        eigen = self.w_vorlage.currentData() == "eigen"
+        self.w_eigen.setVisible(eigen); self.w_eigen_zeile.setVisible(eigen)
+        for w in (self.w_name, self.w_box):
+            w.setEnabled(self.w_vorlage.currentData() not in ("eigen", "keine"))
+        # Auswahl mit Beispiel statt Platzhaltern zeigen, z. B. „Für Mias Schriimobox“
+        name = self.w_name.text().strip() or "Name"
+        box = self.w_box.text().strip() or "Schriimobox"
+        for i in range(self.w_vorlage.count()):
+            schl = self.w_vorlage.itemData(i)
+            if "{box}" in schl:
+                text = schl.replace("{name}", name).replace("{box}", box)
+                self.w_vorlage.setItemText(i, text + (" (ohne Namen)" if "{name}" not in schl else ""))
+        t = config.aktuell().widmung
+        self.w_ergebnis.setText(f"<b>„{html_escape(t)}“</b>" if t else "<i>(keine Widmung auf den Aufklebern)</i>")
+
+    def _widmung_name_getippt(self, *_):
+        # Name eingetippt, aber noch „Keine Widmung“/„Meine …“ gewählt -> gleich eine Namens-Form nehmen
+        if self.w_name.text().strip() and self.w_vorlage.currentData() in ("keine", "Meine {box}"):
+            self._laedt = True; self.w_vorlage.setCurrentIndex(0); self._laedt = False
+        self._widmung_geaendert()
+
+    def _widmung_geaendert(self, *_):
+        if self._laedt:
+            return
+        config.widmung_setzen(config.aktuell(), self.w_name.text(), self.w_box.text() or "Schriimobox",
+                              self.w_vorlage.currentData(), self.w_eigen.text())
+        self._widmung_anzeigen()
+        self._widmung_zeit.start()
+        self._vorschau_zeit.start()
+
+    def _widmung_speichern(self):
+        try:
+            config.speichern(config.aktuell())
+        except OSError as ex:
+            self._status(f"Einstellungen konnten nicht gespeichert werden: {ex}")
+
     @staticmethod
     def _paar(a, b) -> QWidget:
         w = QWidget(); h = QHBoxLayout(w); h.setContentsMargins(0, 0, 0, 0)
@@ -397,7 +467,7 @@ class Seite(QWidget):
         if e.pfad_kartenplan != self.plan_pfad or e.pfad_cover != self.cover_ordner:
             self.laden()
         else:
-            self.l_widmung_text.setText(self._widmung_hinweis())
+            self._widmung_ins_formular()
             self._vorschau_zeit.start()
 
     def laden(self, vorhandene_fertig: bool | None = None):
@@ -511,6 +581,9 @@ class Seite(QWidget):
 
     def speichern_jetzt(self):
         """Ausstehende Änderungen sofort schreiben (beim Wegklicken und Programmende)."""
+        if self._widmung_zeit.isActive():
+            self._widmung_zeit.stop()
+            self._widmung_speichern()
         if self._speicher_zeit.isActive():
             self._speicher_zeit.stop()
             self._speichern()
@@ -533,11 +606,6 @@ class Seite(QWidget):
     def _status(self, text):
         if self.fenster is not None and hasattr(self.fenster, "status"):
             self.fenster.status(text)
-
-    def _widmung_hinweis(self) -> str:
-        w = config.aktuell().widmung
-        return f"Widmung: „{w}“ (ändern unter Einstellungen)" if w else \
-            "Keine Widmung eingestellt (kann unter „Einstellungen“ eingetragen werden)."
 
     # ------------------------------------------------------------ Tabelle
     def _passt_filter(self, k: Karte) -> bool:
@@ -815,11 +883,11 @@ class Seite(QWidget):
         self.l_zentriert.setChecked(L.zentriert)
         self.l_rl.setValue(L.rand_links); self.l_ro.setValue(L.rand_oben)
         self.l_ecken.setValue(L.ecken); self.l_schnitt.setChecked(L.schnittlinie)
-        self.l_widmung.setChecked(L.widmung_zeigen)
+        L.widmung_zeigen = True   # an/aus jetzt über „Keine Widmung“ in der Widmungs-Form
         self._laedt = False
         self.l_rl.setEnabled(not L.zentriert); self.l_ro.setEnabled(not L.zentriert)
         self.start.setMaximum(L.pro_seite)
-        self.l_widmung_text.setText(self._widmung_hinweis())
+        self._widmung_ins_formular()
 
     def _layout_geaendert(self, *_):
         if self._laedt:
@@ -834,7 +902,7 @@ class Seite(QWidget):
             self._laedt = True; self.l_rl.setValue(x0); self.l_ro.setValue(y0); self._laedt = False
         L.rand_links, L.rand_oben = self.l_rl.value(), self.l_ro.value()
         L.ecken = self.l_ecken.value()
-        L.schnittlinie = self.l_schnitt.isChecked(); L.widmung_zeigen = self.l_widmung.isChecked()
+        L.schnittlinie = self.l_schnitt.isChecked()
         self.l_rl.setEnabled(not L.zentriert); self.l_ro.setEnabled(not L.zentriert)
         self.start.setMaximum(L.pro_seite)
         self._geaendert(); self._druck_info()

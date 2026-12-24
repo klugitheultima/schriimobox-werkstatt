@@ -274,3 +274,61 @@ def test_seite_erstes_anlegen_und_mehrfach_markieren(app, projekt):
     s._markieren(gedruckt=False, angelernt=False)
     assert not any(k.gedruckt or k.angelernt for k in s.bestand.karten)
     assert len(s.tabelle.actions()) == 3                   # Kontextmenü
+
+
+# ---------------------------------------------------------------- Widmung
+@pytest.mark.parametrize("text,vorlage,name,box", [
+    ("Für Mia’s SchriimoBox", "Für {name}’s {box}", "Mia", "SchriimoBox"),
+    ("Für Bens Schriimobox", "Für {name}s {box}", "Ben", "Schriimobox"),
+    ("Schriimobox von Lea", "{box} von {name}", "Lea", "Schriimobox"),
+    ("Meine Schriimobox", "Meine {box}", "", "Schriimobox"),
+])
+def test_widmung_migration_erkennt_vorlagen(tmp_path, monkeypatch, text, vorlage, name, box):
+    konf = tmp_path / "e.json"
+    konf.write_text(json.dumps({"widmung": text}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setenv("SCHRIIMOBOX_WERKSTATT_KONFIG", str(konf))
+    e = config.laden()
+    assert (e.widmung_vorlage, e.widmung_name, e.widmung_box) == (vorlage, name, box)
+    assert e.widmung == text
+    assert config.widmung_bilden(e.widmung_name, e.widmung_box, e.widmung_vorlage, e.widmung_eigen) == text
+    config._AKTUELL = None
+
+
+@pytest.mark.parametrize("text", ["Für unsere Schriimobox", "Hallo", "Für Mia's Box"])
+def test_widmung_migration_sonst_eigener_text(text):
+    e = config.Einstellungen(widmung=text)
+    config.widmung_abgleichen(e)
+    assert e.widmung_vorlage == "eigen" and e.widmung_eigen == text and e.widmung == text
+
+
+def test_widmung_bilden():
+    b = config.widmung_bilden
+    assert b("Mia", "Schriimobox", "Für {name}s {box}") == "Für Mias Schriimobox"
+    assert b("Mia", "Schriimobox", "Für {name}’s {box}") == "Für Mia’s Schriimobox"
+    assert b("Mia", "", "{box} von {name}") == "Schriimobox von Mia"          # leere Box -> Standard
+    assert b("", "Schriimobox", "Für {name}s {box}") == "Meine Schriimobox"   # ohne Namen
+    assert b("Mia", "Schriimobox", "keine") == ""
+    assert b("Mia", "Schriimobox", "eigen", "  Frei  ") == "Frei"
+    e = config.Einstellungen()
+    assert e.widmung == "" and e.widmung_vorlage == "keine" and e.widmung_box == "Schriimobox"
+    assert config.widmung_setzen(e, "Ben", "Schriimobox", "{box} von {name}") == e.widmung == "Schriimobox von Ben"
+
+
+def test_widmung_auf_der_seite(app, projekt):
+    from schriimobox_werkstatt.seiten import karten as karten_seite
+    s = karten_seite.Seite(None)
+    e = config.aktuell()
+    assert e.widmung == "Für unsere Schriimobox" and s.w_vorlage.currentData() == "eigen"
+    assert not s.w_eigen.isHidden() and "Für unsere Schriimobox" in s.w_ergebnis.text()
+    s.w_vorlage.setCurrentIndex(s.w_vorlage.findData("keine"))
+    assert e.widmung == ""
+    s.w_name.setText("Mia"); s.w_name.textEdited.emit("Mia")      # Name tippen -> Namens-Form
+    assert e.widmung == "Für Mias Schriimobox" and "Mias" in s.w_ergebnis.text()
+    s.w_vorlage.setCurrentIndex(s.w_vorlage.findData("Für {name}’s {box}"))
+    assert e.widmung == "Für Mia’s Schriimobox"
+    assert s._widmung_zeit.isActive()
+    s.verlassen()                                                   # sofort in die Einstellungsdatei
+    roh = json.loads(config.datei().read_text(encoding="utf-8"))
+    assert roh["widmung"] == "Für Mia’s Schriimobox" and roh["widmung_name"] == "Mia"
+    assert roh["widmung_vorlage"] == "Für {name}’s {box}"
+    assert config.laden().widmung == "Für Mia’s Schriimobox"
