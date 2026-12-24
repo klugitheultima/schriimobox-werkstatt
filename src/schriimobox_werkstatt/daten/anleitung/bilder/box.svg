@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 230" role="img" aria-label="Die Box mit drei Tasten">
+ <defs>
+  <filter id="gl" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="7"/></filter>
+  <linearGradient id="ko" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf1"/><stop offset="1" stop-color="#ece8d6"/></linearGradient>
+ </defs>
+ <ellipse cx="110" cy="222" rx="92" ry="7" fill="#24451a" opacity=".14"/>
+ <path d="M80 14 q30 -18 60 0" fill="none" stroke="#1d1f24" stroke-width="9" stroke-linecap="round"/>
+ <rect x="22" y="18" width="176" height="26" rx="10" fill="#8fc13a"/>
+ <rect x="14" y="30" width="192" height="188" rx="30" fill="url(#ko)" stroke="#d5d0ba" stroke-width="2"/>
+ <path d="M52 150h116a10 10 0 0 1 10 10v3a8 8 0 0 0 0 16v3a10 10 0 0 1-10 10H52a10 10 0 0 1-10-10v-3a8 8 0 0 0 0-16v-3a10 10 0 0 1 10-10z" fill="#a6d63c"/>
+ <circle cx="60" cy="80" r="23" fill="#e5383b" opacity=".55" filter="url(#gl)"/>
+ <circle cx="160" cy="80" r="23" fill="#2f7fe6" opacity=".55" filter="url(#gl)"/>
+ <circle cx="110" cy="117" r="20" fill="#21b357" opacity=".55" filter="url(#gl)"/>
+ <circle cx="60" cy="80" r="22" fill="#2f3542"/><circle cx="60" cy="80" r="17" fill="#e5383b"/><circle cx="54" cy="74" r="5" fill="#fff" opacity=".5"/>
+ <circle cx="160" cy="80" r="22" fill="#2f3542"/><circle cx="160" cy="80" r="17" fill="#2f7fe6"/><circle cx="154" cy="74" r="5" fill="#fff" opacity=".5"/>
+ <circle cx="110" cy="117" r="19" fill="#2f3542"/><circle cx="110" cy="117" r="14.5" fill="#21b357"/><circle cx="105" cy="112" r="4.5" fill="#fff" opacity=".5"/>
+</svg>

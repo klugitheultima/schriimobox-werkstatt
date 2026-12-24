@@ -1,0 +1,18 @@
+{
+ "box": "<rect x='3' y='4' width='18' height='17' rx='4'/><circle cx='8' cy='9' r='2'/><circle cx='16' cy='9' r='2'/><circle cx='12' cy='13' r='1.6'/><path d='M8 17h8'/>",
+ "kopfhoerer": "<path d='M4 15v-3a8 8 0 0 1 16 0v3'/><rect x='3' y='14' width='4' height='7' rx='1.5'/><rect x='17' y='14' width='4' height='7' rx='1.5'/>",
+ "karte": "<rect x='5' y='3' width='11' height='16' rx='2'/><path d='M8 15h5'/><path d='M18.5 8.5a5 5 0 0 1 0 6'/><path d='M21 6.5a8.5 8.5 0 0 1 0 10'/>",
+ "regler": "<path d='M5 4v16M12 4v16M19 4v16'/><circle cx='5' cy='14' r='2' fill='currentColor'/><circle cx='12' cy='8' r='2' fill='currentColor'/><circle cx='19' cy='16' r='2' fill='currentColor'/>",
+ "stern": "<path d='M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z'/>",
+ "blitz": "<path d='M13 2L5 13h6l-1 9 8-11h-6z'/>",
+ "sd": "<path d='M7 3h8l4 4v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/><path d='M9 3v4M12 3v4M15 4v3'/>",
+ "ordner": "<path d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/>",
+ "etikett": "<path d='M3 12V4h8l10 10-8 8z'/><circle cx='7.5' cy='8.5' r='1.5'/>",
+ "chip": "<rect x='6' y='6' width='12' height='12' rx='2'/><path d='M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4'/>",
+ "platine": "<rect x='3' y='3' width='18' height='18' rx='2'/><path d='M7 7h4v4M17 7v6h-6M7 17h4'/><circle cx='7' cy='7' r='1' fill='currentColor'/><circle cx='17' cy='7' r='1' fill='currentColor'/><circle cx='7' cy='17' r='1' fill='currentColor'/>",
+ "zahnrad": "<circle cx='12' cy='12' r='3'/><path d='M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1'/>",
+ "rettung": "<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='4'/><path d='M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6'/>",
+ "werkzeug": "<path d='M14.7 6.3a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 0-5-5L14 6z'/><path d='M3 21l6-6'/>",
+ "haus": "<path d='M3 11l9-7 9 7'/><path d='M5 10v10h14V10'/><path d='M10 20v-5h4v5'/>",
+ "laptop": "<rect x='4' y='5' width='16' height='11' rx='1.5'/><path d='M2 19h20'/>"
+}

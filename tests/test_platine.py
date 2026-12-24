@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox")
 
 from schriimobox_werkstatt.platine import bestueckung, bericht, doku, modell, sexp  # noqa: E402
 from schriimobox_werkstatt.werkzeuge import finden  # noqa: E402
@@ -324,7 +325,7 @@ def test_seite_im_hauptfenster(app, tmp_path):
     assert (tmp_path / "liste.pdf").read_bytes()[:4] == b"%PDF"
     # Vergleiche ohne Unterschiede
     assert "stimmt" in s.vgl["stueckliste"][0].text()
-    assert "Bauteile nach Funktionsblock" in s.doku.toPlainText()
+    assert "Bauteile nach Funktionsblock" in s.doku.text()
     f.close()
 
 
@@ -340,3 +341,93 @@ def test_seite_ohne_platine(app, tmp_path, monkeypatch):
     s = Seite(F())
     s.lade()
     assert s.stapel.currentIndex() == 0 and "gibt es nicht" in s.leer_text.text()
+
+
+# --------------------------------------------------------------------------- Erklärseite
+from schriimobox_werkstatt.platine import erklaerung  # noqa: E402
+
+
+def test_markdown_umsetzer():
+    h = erklaerung.md_html("## Titel\n\nText mit **fett** und `code`.\n\n- a\n  - b\n- c\n\n"
+                           "| A | B |\n|---|---|\n| 1 | 2 |\n\n```\nx < y\n```\n\n**Achtung:** heiß")
+    assert "<h3 id='r-titel'>Titel</h3>" in h and "<b>fett</b>" in h and "<code>code</code>" in h
+    assert "<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>" in h
+    assert "<th>A</th>" in h and "<td>2</td>" in h and "x &lt; y" in h
+    assert "class=\"achtung\"" in h
+    t = erklaerung.anschluss_tabelle("| **J1** | 2 | 1 = +5 V ein, 2 = GND | Netzteil |\n| **J14** | 3 | A3, A4, A6 | Reserve |")
+    assert t["J1"]["belegung"] == {"1": "+5 V ein", "2": "GND"} and t["J1"]["wofuer"] == "Netzteil"
+    assert t["J14"]["belegung"]["3"] == "A6"
+
+
+def test_erklaerung_rueckfall(tmp_path):
+    """Passt das Projekt nicht zur Vorlage, kommt die README schön gestaltet."""
+    (tmp_path / "README.md").write_text("# Meine Platine\n\nEinleitung.\n\n## Teile\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+                                        encoding="utf-8")
+    pl = modell.Platine(ordner=tmp_path, pcb_datei=tmp_path / "x.kicad_pcb", sch_datei=None, bauteile={},
+                        bahnen=[], vias=[], flaechen=[], umriss=[], netze={})
+    dd = erklaerung.daten(pl)
+    assert not dd["erkannt"]
+    h = erklaerung.seite_html(pl, "", "")
+    assert "rueckfall" in h and "Meine Platine" in h and "<h2 id='r-teile'>Teile</h2>" in h and "<td>1</td>" in h
+    assert "Meine Platine" in erklaerung.ersatz_html(pl)
+
+
+@braucht_platine
+def test_erklaerung_zuordnung(pl_ohne_kicad):
+    pl = pl_ohne_kicad
+    dd = erklaerung.daten(pl)
+    assert dd["erkannt"]
+    b = {x.id: x for x in dd["bloecke"]}
+    assert {"U3", "U4", "U5", "J15"} <= set(b["laden"].refs)
+    assert {"U6", "L1"} <= set(b["wandler"].refs) and "U6" not in b["umschalt"].refs
+    assert "A1" in b["nano"].refs and "U1" in b["dfplayer"].refs and "P1" in b["rfid"].refs
+    assert "J10" in b["kopfhoerer"].refs and {"J11", "J12"} <= set(b["lautsprecher"].refs)
+    # jedes Bauteil (außer Bohrlöchern) gehört zu genau einem Block
+    alle = [r for x in dd["bloecke"] for r in x.refs]
+    assert len(alle) == len(set(alle))
+    assert {r for r in pl.bauteile if r not in alle} <= {"H1", "H2", "H3", "H4"}
+    assert ("D8", "HP_ERK") in dd["pins"]["erkennung"]
+    j1 = next(a for a in dd["anschluesse"] if a["ref"] == "J1")
+    assert j1["pins"][0]["text"].startswith("+5 V") and j1["pins"][1]["art"] == "masse"
+    h = erklaerung.seite_html(pl, "", "")
+    assert h.count("class='block") == 12 and "id='d-laden'" in h and "bauteil:U3" in h and "zeigen:laden" in h
+    e = erklaerung.ersatz_html(pl, "laden")
+    assert "zeigen:laden" in e and "Laderegler" in e and "Bauteile nach Funktionsblock" in e
+
+
+@braucht_platine
+def test_erklaerung_seite(app, monkeypatch):
+    from PySide6.QtCore import QUrl
+    from schriimobox_werkstatt import webansicht
+    from schriimobox_werkstatt.seiten.platine import Seite
+
+    class F:
+        def status(self, t): pass
+        def gehe_zu(self, n): pass
+    for ohne_web in (False, True):
+        if ohne_web:
+            monkeypatch.setenv("SCHRIIMOBOX_OHNE_WEBENGINE", "1")
+        elif not webansicht.verfuegbar():
+            continue
+        s = Seite(F())
+        s.lade(synchron=True)
+        assert s.doku.ist_web is (not ohne_web)
+        assert webansicht.warte_geladen(s.doku)
+        assert "Arduino Nano" in s.doku.text()
+        if not ohne_web:
+            # Klick auf einen Baustein im Bild meldet sich über die Konsole
+            from PySide6.QtCore import QElapsedTimer
+            s.doku.js("document.getElementById('b-wandler').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+            t = QElapsedTimer(); t.start()
+            while s._doku_block != "wandler" and t.elapsed() < 5000:
+                app.processEvents()
+            assert s._doku_block == "wandler"
+        s._doku_link(QUrl("block:einaus"))
+        assert s._doku_block == "einaus"
+        if ohne_web:
+            assert "Q10" in s.doku.text()
+        s._doku_link(QUrl("zeigen:laden"))
+        assert s.tabs.currentIndex() == s.T_PLATINE and "U3" in s.pl_detail.toPlainText()
+        s.tabs.setCurrentIndex(s.T_DOKU)
+        s._doku_link(QUrl(doku.href("bauteil", "U3")))
+        assert s.tabs.currentIndex() == s.T_BAUTEILE and "TP4056" in s.bt_detail.toPlainText()

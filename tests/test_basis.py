@@ -1,5 +1,6 @@
 import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+os.environ.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--no-sandbox")
 import pytest
 from schriimobox_werkstatt import config
 
@@ -61,3 +62,78 @@ def test_hauptfenster(konfig):
     a._link(__import__("PySide6.QtCore", fromlist=["QUrl"]).QUrl("werkstatt:einstellungen"))
     assert f.stapel.currentWidget() is f.seiten["einstellungen"]
     f.close()
+
+
+def test_anleitung_gestaltung():
+    """Jedes Kapitel wird als ganze Seite gebaut; Bilder und Links stimmen."""
+    import re
+    from schriimobox_werkstatt.seiten import anleitung as a
+    from schriimobox_werkstatt.webansicht import daten_pfad
+    k = a.lade_kapitel()
+    assert k[0]["id"] == "start"
+    basis = daten_pfad("anleitung")
+    ids = {x["id"] for x in k}
+    for x in k:
+        h = a.kapitel_html(x["id"], k)
+        assert h.startswith("<!doctype html>") and "<!--kacheln-->" not in h, x["id"]
+        assert "class='kopf'" in h or x["id"] == "start"
+        for src in re.findall(r"src=['\"]([^'\"]+)['\"]", h):
+            assert (basis / src).resolve().is_file(), (x["id"], src)
+        for z in re.findall(r"href=['\"]kapitel:([^'\"#]+)", h):
+            assert z in ids, (x["id"], z)
+        e = a.kapitel_ersatz_html(x["id"], k)
+        assert "<!--" not in e
+    start = a.kapitel_html("start", k)
+    assert all(f"kapitel:{x['id']}'" in start for x in k if x["ebene"] == 1)
+    # Tasten wie an der Box
+    assert "taste gruen" in a.kapitel_html("uebersicht", k)
+
+
+def _anleitung_seite(monkeypatch, ohne_web: bool):
+    from PySide6.QtWidgets import QApplication
+    from PySide6.QtCore import QUrl
+    if ohne_web:
+        monkeypatch.setenv("SCHRIIMOBOX_OHNE_WEBENGINE", "1")
+    app = QApplication.instance() or QApplication([])
+    from schriimobox_werkstatt.seiten.anleitung import Seite
+    from schriimobox_werkstatt.webansicht import warte_geladen
+
+    class F:
+        ziel = None
+        def status(self, t): pass
+        def gehe_zu(self, n): F.ziel = n
+    s = Seite(F())
+    assert s.browser.ist_web is (not ohne_web)
+    assert warte_geladen(s.browser)
+    s.browser.link.emit(QUrl("kapitel:anlernen"))
+    assert s.aktuell_id == "anlernen" and warte_geladen(s.browser)
+    assert "Schritt für Schritt" in s.browser.text()
+    s.browser.link.emit(QUrl("werkstatt:firmware"))
+    assert F.ziel == "firmware"
+    s._gehe_verlauf(-1)
+    assert s.aktuell_id == "start"
+    s._suchen("dialout")
+    s._treffer_klick(s.treffer.item(0))
+    assert s.aktuell_id == "hilfe-werkstatt"
+    return s, app
+
+
+def test_anleitung_web(konfig, monkeypatch):
+    from schriimobox_werkstatt import webansicht
+    if not webansicht.verfuegbar():
+        pytest.skip("Qt WebEngine fehlt")
+    s, app = _anleitung_seite(monkeypatch, ohne_web=False)
+    # Klick auf einen Link in der Seite kommt über die Konsole an
+    erg = []
+    s.browser.link.connect(lambda u: erg.append(u.toString()))
+    s.browser.js("document.querySelector(\"a[href^='kapitel:']\").click()")
+    from PySide6.QtCore import QElapsedTimer
+    t = QElapsedTimer(); t.start()
+    while not erg and t.elapsed() < 5000:
+        app.processEvents()
+    assert erg and erg[0].startswith("kapitel:")
+
+
+def test_anleitung_ersatzbrowser(konfig, monkeypatch):
+    s, _ = _anleitung_seite(monkeypatch, ohne_web=True)
+    assert "Probleme mit der Werkstatt" in s.browser.text()

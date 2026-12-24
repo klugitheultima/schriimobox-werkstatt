@@ -1,0 +1,171 @@
+/* Anleitung: Kapitelkopf, Kacheln, Blätter-Leiste. Baut auf basis.css auf. */
+.kopf {
+  background: var(--a); color: var(--at); position: relative; overflow: hidden;
+  padding: 30px 48px 34px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px; align-items: center;
+}
+.kopf::after {          /* Deckel-Kante der Box: ein dunklerer Streifen unten */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--ad); opacity: .55;
+}
+.kopf-text { max-width: 720px; }
+.kopf h1 { color: var(--at); font-size: 44px; margin: 10px 0 10px; }
+.kopf .lead { font-size: 18.5px; line-height: 1.5; margin: 0; opacity: .94; max-width: 640px; }
+.kopf .lead a { color: inherit; }
+.kopf .lead b { color: inherit; }
+.teil-link {
+  display: inline-block; font: 600 14px "Ubuntu", sans-serif; color: var(--at); text-decoration: none;
+  background: rgba(255, 255, 255, .28); padding: 4px 12px; border-radius: 20px;
+}
+.teil-link:hover { background: rgba(255, 255, 255, .45); color: var(--at); }
+.kopf-bild { width: 220px; height: 180px; display: flex; align-items: center; justify-content: center; }
+.kopf-bild img { max-width: 100%; max-height: 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .12)); }
+.kopf-symbol {
+  width: 132px; height: 132px; border-radius: 50%; background: rgba(255, 255, 255, .3);
+  display: flex; align-items: center; justify-content: center; color: var(--at);
+}
+.kopf-symbol svg { width: 64px; height: 64px; }
+
+.inhalt { max-width: 860px; padding: 30px 48px 20px; }
+.inhalt > h2:first-child { margin-top: 6px; }
+.klein { font-size: 14px; color: var(--grau); }
+.knopf {
+  display: inline-block; margin-left: 4px; padding: 5px 14px; border-radius: 20px; background: var(--dunkel);
+  color: #fff !important; text-decoration: none; font: 600 14.5px "Ubuntu", sans-serif; white-space: nowrap;
+}
+.knopf:hover { background: var(--moos); }
+.kopf .knopf { background: rgba(0, 0, 0, .22); }
+
+/* große Schritte (Auf einen Blick) */
+ol.schritte.gross { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+ol.schritte.gross > li {
+  background: #fff; border-radius: 18px; padding: 62px 18px 18px; margin: 0; box-shadow: var(--schatten); min-height: 0;
+}
+ol.schritte.gross > li::before { left: 18px; top: 16px; width: 36px; height: 36px; line-height: 36px; }
+ol.schritte.gross > li::after { display: none; }
+
+.foto-streifen { margin: 0 0 22px; border-radius: 18px; overflow: hidden; height: 240px; box-shadow: var(--schatten); }
+.foto-streifen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; display: block; }
+
+/* Tasten-Legende */
+.tasten-legende { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 18px; }
+.tasten-legende > div {
+  background: #fff; border-radius: 14px; padding: 10px 16px; box-shadow: var(--schatten);
+  display: flex; flex-direction: column; gap: 2px; min-width: 170px;
+}
+.tasten-legende .taste { font-size: 17px; }
+.tasten-legende .taste::before { width: 20px; height: 20px; }
+.tasten-legende small { color: var(--grau); font-size: 13.5px; }
+
+/* LED-Zustände */
+.leds { display: inline-flex; gap: 4px; margin-right: 10px; vertical-align: -2px; }
+.leds i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #2f3542; display: inline-block; }
+.leds i.r { background: var(--rot); box-shadow: 0 0 8px var(--rot); }
+.leds i.g { background: var(--gruen); box-shadow: 0 0 8px var(--gruen); }
+.leds i.b { background: var(--blau); box-shadow: 0 0 8px var(--blau); }
+.leds i.aus { background: #cfd3c8; box-shadow: none; }
+.leds i.halb { opacity: .45; box-shadow: none; }
+.leds.blinken i, .leds i.blinkt { animation: blinken 1.2s steps(2, jump-none) infinite; }
+.leds.lauf i { animation: blinken 1.2s steps(2, jump-none) infinite; }
+.leds.lauf i.g { animation-delay: .4s; } .leds.lauf i.b { animation-delay: .8s; }
+@keyframes blinken { 0% { opacity: 1; } 100% { opacity: .2; box-shadow: none; } }
+
+.lade { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; margin-right: 4px; }
+.lade::before { content: ""; width: 12px; height: 12px; border-radius: 50%; }
+.lade.rot::before { background: var(--rot); box-shadow: 0 0 7px var(--rot); }
+.lade.gruen::before { background: var(--gruen); box-shadow: 0 0 7px var(--gruen); }
+
+/* Lautstärke-Skala */
+.skala { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+.skala .balken {
+  position: relative; flex: 1; height: 14px; border-radius: 8px; margin-bottom: 18px;
+  background: linear-gradient(90deg, #e9eee3 0 16%, var(--a) 16% 83%, #e9eee3 83%);
+}
+.skala .balken i {
+  position: absolute; top: 18px; transform: translateX(-50%); font: 600 12.5px "Ubuntu Sans", sans-serif;
+  font-style: normal; color: var(--grau); white-space: nowrap;
+}
+.skala .balken i::before {
+  content: ""; position: absolute; left: 50%; top: -24px; width: 3px; height: 20px; background: var(--dunkel); border-radius: 2px;
+}
+
+.gross-nr {
+  float: left; font: 800 34px/1 "Ubuntu", sans-serif; color: var(--a); margin: 0 14px 0 0; min-width: 34px;
+  filter: brightness(.85);
+}
+.raster.wofuer, .raster.kurzwahl { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+.raster.kurzwahl .karte { min-height: 76px; }
+
+/* Fehlerhilfe: Problem links, Lösung rechts */
+dl.probleme { margin: 0 0 24px; background: #fff; border-radius: 16px; box-shadow: var(--schatten); overflow: hidden; }
+dl.probleme dt {
+  font: 700 16px/1.35 "Ubuntu", sans-serif; color: #11180e; padding: 14px 18px 0 50px; position: relative;
+  border-top: 1px solid #edf1e7;
+}
+dl.probleme dt:first-child { border-top: 0; }
+dl.probleme dt::before {
+  content: "?"; position: absolute; left: 16px; top: 12px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ah); color: var(--ad); font: 800 15px/24px "Ubuntu", sans-serif; text-align: center;
+}
+dl.probleme dd { margin: 4px 0 0; padding: 0 18px 14px 50px; color: #2b3527; }
+
+/* Kacheln (Startseite und Teil-Seiten) */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 6px 0 28px; }
+.kachel {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 4px 14px; align-items: start;
+  background: #fff; border-radius: 16px; padding: 16px; box-shadow: var(--schatten);
+  text-decoration: none; color: var(--text); border: 2px solid transparent; font-weight: 400;
+}
+.kachel:hover { border-color: var(--a); color: var(--text); }
+.kachel { grid-template-rows: auto 1fr; }
+.kachel .sym {
+  grid-row: span 2; width: 48px; height: 48px; border-radius: 14px; background: var(--ah); color: var(--ad);
+  display: flex; align-items: center; justify-content: center;
+}
+.kachel .sym svg { width: 26px; height: 26px; }
+.kachel b { font: 700 17px/1.25 "Ubuntu", sans-serif; color: var(--dunkel); }
+.kachel span { font-size: 14.5px; color: var(--grau); line-height: 1.4; }
+
+/* Startseite */
+.start-held {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: 330px;
+  background: var(--dunkel); color: #fff; overflow: hidden;
+}
+.start-held .text { padding: 40px 44px 36px 48px; display: flex; flex-direction: column; justify-content: center; }
+.start-held h1 { color: #fff; font-size: 50px; margin: 0 0 14px; letter-spacing: -1px; }
+.start-held h1 span { color: var(--bambus); }
+.start-held p { font-size: 18.5px; line-height: 1.5; color: #dfe9d4; margin: 0 0 20px; max-width: 520px; }
+.start-held .foto { position: relative; min-height: 330px; }
+.start-held .foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; }
+.start-held .foto::before {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(90deg, var(--dunkel) 0%, rgba(36, 69, 26, 0) 28%);
+}
+.start-held .tasten-legende > div { background: rgba(255, 255, 255, .08); box-shadow: none; min-width: 0; padding: 8px 14px; }
+.start-held .tasten-legende small { color: #c9d8bb; }
+.start-held .taste.rot { color: #ff8d8f; } .start-held .taste.gruen { color: #7be0a0; } .start-held .taste.blau { color: #8fbaff; }
+.start-held .taste::before { border-color: #10200a; }
+
+.teil-abschnitt { padding: 8px 48px 4px; max-width: 1180px; }
+.teil-abschnitt h2 { margin-top: 30px; }
+.teil-abschnitt h2 a { color: var(--dunkel); text-decoration: none; }
+.teil-abschnitt h2 a:hover { color: var(--ad); }
+.teil-abschnitt > p { color: var(--grau); margin: -6px 0 14px 20px; }
+
+/* Blättern */
+.blaettern { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 860px; padding: 10px 48px 48px; }
+.blaettern a {
+  display: block; background: #fff; border-radius: 16px; padding: 14px 18px; box-shadow: var(--schatten);
+  text-decoration: none; color: var(--grau); font: 500 14px "Ubuntu Sans", sans-serif; border: 2px solid transparent;
+}
+.blaettern a b { display: block; font: 700 17px "Ubuntu", sans-serif; color: var(--dunkel); margin-top: 2px; }
+.blaettern a:hover { border-color: var(--a); }
+.blaettern .weiter { text-align: right; grid-column: 2; }
+
+@media (max-width: 760px) {
+  .kopf { grid-template-columns: 1fr; padding: 24px 24px 28px; }
+  .kopf-bild, .kopf-symbol { display: none; }
+  .inhalt, .teil-abschnitt { padding-left: 24px; padding-right: 24px; }
+  .blaettern { padding-left: 24px; padding-right: 24px; }
+  ol.schritte.gross { grid-template-columns: 1fr; }
+  .start-held { grid-template-columns: 1fr; }
+  .start-held .foto { min-height: 220px; }
+}

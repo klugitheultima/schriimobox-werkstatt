@@ -1,23 +1,27 @@
 [
- {"id":"teil1","titel":"Teil 1: Die Box bedienen","datei":"teil1.html","kinder":[
-  {"id":"uebersicht","titel":"Auf einen Blick","datei":"01-uebersicht.html"},
-  {"id":"hoeren","titel":"Hören, Lautstärke, Akku","datei":"02-hoeren.html"},
-  {"id":"anlernen","titel":"Neue Karte anlernen","datei":"03-anlernen.html"},
-  {"id":"adminmenue","titel":"Admin-Menü (Eltern-Menü)","datei":"04-adminmenue.html"},
-  {"id":"sonderkarten","titel":"Sonderkarten","datei":"05-sonderkarten.html"},
-  {"id":"kurzwahl","titel":"Kurzwahl-Tasten","datei":"06-kurzwahl.html"},
-  {"id":"sdregeln","titel":"Regeln für die SD-Karte","datei":"07-sdregeln.html"}
+ {"id":"start","titel":"Übersicht","datei":"start.html","symbol":"haus","kurz":"Alle Kapitel auf einen Blick"},
+ {"id":"teil1","titel":"Teil 1: Die Box bedienen","datei":"teil1.html","stil":"teil-box","bild":"box.svg","symbol":"box",
+  "kurz":"Einschalten, Karte auflegen, zuhören. Und alles, was Eltern einstellen können.","kinder":[
+  {"id":"uebersicht","titel":"Auf einen Blick","datei":"01-uebersicht.html","bild":"box.svg","symbol":"box","kurz":"Ein- und Ausschalten, alle Tasten, was das Licht sagt"},
+  {"id":"hoeren","titel":"Hören, Lautstärke, Akku","datei":"02-hoeren.html","symbol":"kopfhoerer","kurz":"Karte abspielen, Kopfhörer, Laden"},
+  {"id":"anlernen","titel":"Neue Karte anlernen","datei":"03-anlernen.html","bild":"karte.svg","symbol":"karte","kurz":"Schritt für Schritt, mit allen Modi"},
+  {"id":"adminmenue","titel":"Admin-Menü (Eltern-Menü)","datei":"04-adminmenue.html","symbol":"regler","kurz":"Lautstärke-Grenzen, Timer, Schutz"},
+  {"id":"sonderkarten","titel":"Sonderkarten","datei":"05-sonderkarten.html","bild":"karte.svg","symbol":"stern","kurz":"Schlummern, Stopptanz, Krabbler und mehr"},
+  {"id":"kurzwahl","titel":"Kurzwahl-Tasten","datei":"06-kurzwahl.html","symbol":"blitz","kurz":"Musik ohne Karte, per Tastendruck"},
+  {"id":"sdregeln","titel":"Regeln für die SD-Karte","datei":"07-sdregeln.html","bild":"sdkarte.svg","symbol":"sd","kurz":"Ordner, Nummern und die goldenen Regeln"}
  ]},
- {"id":"teil2","titel":"Teil 2: Die Werkstatt benutzen","datei":"teil2.html","kinder":[
-  {"id":"w-start","titel":"Start und Projektordner","datei":"11-start.html"},
-  {"id":"w-sdkarte","titel":"Seite SD-Karte","datei":"12-sdkarte.html"},
-  {"id":"w-karten","titel":"Seite Karten und Aufkleber","datei":"13-karten.html"},
-  {"id":"w-firmware","titel":"Seite Firmware","datei":"14-firmware.html"},
-  {"id":"w-platine","titel":"Seite Platine","datei":"15-platine.html"},
-  {"id":"w-einstellungen","titel":"Seite Einstellungen","datei":"16-einstellungen.html"}
+ {"id":"teil2","titel":"Teil 2: Die Werkstatt benutzen","datei":"teil2.html","stil":"teil-werkstatt","bild":"nano.svg","symbol":"laptop",
+  "kurz":"Das Programm am Computer: Musik, Karten, Firmware, Platine.","kinder":[
+  {"id":"w-start","titel":"Start und Projektordner","datei":"11-start.html","symbol":"ordner","kurz":"Wo die eigenen Daten liegen"},
+  {"id":"w-sdkarte","titel":"Seite SD-Karte","datei":"12-sdkarte.html","bild":"sdkarte.svg","symbol":"sd","kurz":"Musik aufbereiten und auf die Karte schreiben"},
+  {"id":"w-karten","titel":"Seite Karten und Aufkleber","datei":"13-karten.html","bild":"karte.svg","symbol":"etikett","kurz":"Kartenplan, Aufkleber, Widmung, Drucken"},
+  {"id":"w-firmware","titel":"Seite Firmware","datei":"14-firmware.html","bild":"nano.svg","symbol":"chip","kurz":"Programm bauen und auf den Nano spielen"},
+  {"id":"w-platine","titel":"Seite Platine","datei":"15-platine.html","symbol":"platine","kurz":"Schaltung verstehen, Löten abhaken"},
+  {"id":"w-einstellungen","titel":"Seite Einstellungen","datei":"16-einstellungen.html","symbol":"zahnrad","kurz":"Projektordner, Widmung, Hilfsprogramme"}
  ]},
- {"id":"teil3","titel":"Teil 3: Fehlerhilfe","datei":"teil3.html","kinder":[
-  {"id":"hilfe-box","titel":"Probleme mit der Box","datei":"21-hilfe-box.html"},
-  {"id":"hilfe-werkstatt","titel":"Probleme mit der Werkstatt","datei":"22-hilfe-werkstatt.html"}
+ {"id":"teil3","titel":"Teil 3: Fehlerhilfe","datei":"teil3.html","stil":"teil-hilfe","symbol":"rettung",
+  "kurz":"Wenn etwas nicht klappt: erst hier nachsehen.","kinder":[
+  {"id":"hilfe-box","titel":"Probleme mit der Box","datei":"21-hilfe-box.html","bild":"box.svg","symbol":"box","kurz":"Kein Ton, Karte geht nicht, Box aus"},
+  {"id":"hilfe-werkstatt","titel":"Probleme mit der Werkstatt","datei":"22-hilfe-werkstatt.html","bild":"nano.svg","symbol":"werkzeug","kurz":"Nano nicht erkannt, Werkzeug fehlt"}
  ]}
 ]

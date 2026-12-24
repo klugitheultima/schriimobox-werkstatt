@@ -1,0 +1,126 @@
+/* Gemeinsames Aussehen für Anleitung und Platinen-Erklärung (Qt WebEngine).
+   Farbvariablen (--bambus, --dunkel, --moos, --flaeche, --text, --rot, --gruen, --blau)
+   setzt webansicht.basis_css() davor. */
+:root {
+  --papier: #fbfcf8;
+  --linie: #dfe7d3;
+  --grau: #5b6655;
+  --a: var(--bambus); --at: var(--dunkel); --ah: var(--flaeche); --ad: var(--moos);
+  --schatten: 0 1px 2px rgba(36, 69, 26, .08), 0 4px 14px rgba(36, 69, 26, .07);
+}
+.teil-box      { --a: #8fc13a; --at: #24451a; --ah: #eef6e2; --ad: #5a8f29; }
+.teil-werkstatt{ --a: #1aa39a; --at: #ffffff; --ah: #ddf3f0; --ad: #0f7a73; }
+.teil-hilfe    { --a: #f0952a; --at: #3a2100; --ah: #fdeedb; --ad: #b8650a; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation: none !important; transition: none !important; } }
+body {
+  margin: 0; background: var(--papier); color: var(--text);
+  font: 16px/1.62 "Ubuntu Sans", "Ubuntu", "Segoe UI", "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { font-family: "Ubuntu", "Ubuntu Sans", sans-serif; color: var(--dunkel); line-height: 1.15; }
+h1 { font-size: 40px; font-weight: 700; letter-spacing: -.5px; margin: 0 0 12px; }
+h2 { font-size: 25px; font-weight: 700; margin: 44px 0 14px; display: flex; align-items: center; gap: 12px; }
+h2::before { content: ""; flex: none; width: 8px; height: 26px; border-radius: 4px; background: var(--a); }
+h3 { font-size: 19px; margin: 26px 0 8px; }
+p { margin: 0 0 14px; }
+ul, ol { margin: 0 0 16px; padding-left: 24px; }
+li { margin: 5px 0; }
+li::marker { color: var(--ad); }
+b, strong { font-weight: 700; color: #11180e; }
+a { color: var(--ad); text-decoration-thickness: 1.5px; text-underline-offset: 3px; font-weight: 600; }
+a:hover { color: var(--dunkel); }
+a:focus-visible, button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; border-radius: 6px; }
+code {
+  font-family: "Ubuntu Sans Mono", "Ubuntu Mono", monospace; font-size: .9em;
+  background: rgba(36, 69, 26, .08); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere;
+}
+pre {
+  font-family: "Ubuntu Sans Mono", "Ubuntu Mono", monospace; font-size: 13.5px; line-height: 1.5;
+  background: #1e2a17; color: #dff0c4; padding: 16px 18px; border-radius: 12px; overflow-x: auto; margin: 0 0 18px;
+}
+pre code { background: none; padding: 0; color: inherit; }
+img { max-width: 100%; }
+
+/* ---- Tabellen mit Zebrastreifen ---- */
+table {
+  width: 100%; border-collapse: separate; border-spacing: 0; margin: 0 0 22px;
+  background: #fff; border-radius: 14px; overflow: hidden; box-shadow: var(--schatten); font-size: 15px;
+}
+th { background: var(--a); color: var(--at); text-align: left; font-weight: 700; padding: 10px 14px; font-family: "Ubuntu", sans-serif; }
+td { padding: 9px 14px; vertical-align: top; border-top: 1px solid #edf1e7; }
+tr:nth-child(even) td { background: var(--ah); }
+td.nr { font: 800 18px/1.3 "Ubuntu", sans-serif; color: var(--ad); text-align: center; width: 52px; }
+
+/* ---- Hinweis-Kästen ---- */
+.hinweis, .tipp, .achtung {
+  position: relative; border-radius: 14px; padding: 14px 18px 14px 60px; margin: 0 0 20px; line-height: 1.55;
+}
+.hinweis > :last-child, .tipp > :last-child, .achtung > :last-child { margin-bottom: 0; }
+.hinweis::before, .tipp::before, .achtung::before {
+  position: absolute; left: 16px; top: 13px; width: 30px; height: 30px; border-radius: 50%;
+  font: 700 18px/30px "Ubuntu", sans-serif; text-align: center; color: #fff;
+}
+.tipp    { background: #e6f4d3; }
+.tipp::before { content: "i"; background: var(--moos); }
+.hinweis { background: #fff2d6; }
+.hinweis::before { content: "!"; background: #f0952a; }
+.achtung { background: #fde4e3; border: 2px solid #f3b1b0; }
+.achtung::before { content: "!"; background: var(--rot); }
+.kasten-titel { display: block; font: 700 16px "Ubuntu", sans-serif; margin-bottom: 2px; color: #11180e; }
+
+/* ---- Tasten wie an der Box: dunkler Ring, farbige Kappe, Glanzpunkt ---- */
+.taste {
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap;
+  vertical-align: -2px; line-height: 1.2;
+}
+.taste::before {
+  content: ""; flex: none; width: 15px; height: 15px; border-radius: 50%;
+  border: 3px solid #2f3542; background: var(--kappe, #888);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, .45);
+}
+.taste.rot  { --kappe: var(--rot);   color: #b3191c; }
+.taste.gruen{ --kappe: var(--gruen); color: #127a3a; }
+.taste.blau { --kappe: var(--blau);  color: #1a5fbf; }
+.taste.alle::before {
+  width: 26px; border-radius: 10px;
+  background: linear-gradient(90deg, var(--rot) 0 33%, var(--gruen) 33% 66%, var(--blau) 66%);
+}
+.lang, .kurz {
+  display: inline-block; font: 600 12.5px/1 "Ubuntu Sans", sans-serif; padding: 4px 8px; border-radius: 20px;
+  background: #e9eee3; color: #3a4634; margin-left: 4px; vertical-align: 1px; white-space: nowrap;
+}
+.lang { background: #2f3542; color: #fff; }
+
+/* ---- Schritt für Schritt ---- */
+ol.schritte { list-style: none; padding: 0; counter-reset: schritt; margin: 0 0 22px; }
+ol.schritte > li {
+  counter-increment: schritt; position: relative; padding: 2px 0 0 54px; margin: 0 0 18px; min-height: 38px;
+}
+ol.schritte > li::before {
+  content: counter(schritt); position: absolute; left: 0; top: -2px; width: 38px; height: 38px; border-radius: 50%;
+  background: var(--a); color: var(--at); font: 800 18px/38px "Ubuntu", sans-serif; text-align: center;
+  box-shadow: 0 0 0 4px var(--ah);
+}
+ol.schritte > li:not(:last-child)::after {
+  content: ""; position: absolute; left: 18px; top: 42px; bottom: -16px; width: 2px; background: var(--ah);
+}
+
+/* ---- Chips (Bauteile, Stichworte) ---- */
+.chip {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 4px 11px; margin: 0 6px 8px 0;
+  border-radius: 999px; background: #fff; border: 1.5px solid var(--linie); color: var(--dunkel);
+  font: 700 14px "Ubuntu", sans-serif; text-decoration: none; white-space: nowrap;
+}
+.chip small { font: 500 12.5px "Ubuntu Sans", sans-serif; color: var(--grau); }
+a.chip:hover { border-color: var(--a); background: var(--ah); }
+
+/* ---- Karten-Raster ---- */
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin: 0 0 24px; }
+.karte {
+  background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: var(--schatten);
+}
+.karte > :last-child { margin-bottom: 0; }
+.karte > h3:first-child { margin-top: 0; }

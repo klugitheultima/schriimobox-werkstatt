@@ -343,9 +343,61 @@ class Seite(QWidget):
         self.tabs.addTab(w, "Bestückungsliste")
 
     def _baue_doku(self):
-        self.doku = _browser()
-        self.doku.anchorClicked.connect(self._link)
+        from ..webansicht import Webansicht
+        self.doku = Webansicht()
+        self.doku.link.connect(self._doku_link)
+        self._doku_block = ""
         self.tabs.addTab(self.doku, "Wie funktioniert das?")
+
+    def _doku_zeigen(self):
+        """Erklärseite neu aufbauen (WebEngine: interaktiv, sonst einfache Fassung)."""
+        from ..platine import erklaerung
+        from ..webansicht import LINK_SKRIPT, basis_css, lies_daten
+        pl = self.pl
+        if pl is None:
+            return
+        if self.doku.ist_web:
+            bild = next((p for p in (pl.ordner / "render" / "3d" / "bestueckt_schraeg.png",
+                                     pl.ordner / "render" / "3d" / "bestueckt_top.png",
+                                     pl.ordner / "render" / "pcb" / "oben.png") if p.is_file()), None)
+            css = basis_css() + lies_daten("web", "platine.css")
+            skript = LINK_SKRIPT + "<script>" + lies_daten("web", "platine.js") + "</script>"
+            self.doku.zeige(erklaerung.seite_html(pl, css, skript, bild), basis=pl.ordner)
+        else:
+            self.doku.zeige("", basis=pl.ordner, ersatz_html=erklaerung.ersatz_html(pl, self._doku_block))
+
+    def _doku_link(self, url: QUrl):
+        s = url.toString()
+        art, _, rest = s.partition(":")
+        if art == "auswahl":
+            self._doku_block = rest
+            return
+        if art == "block":
+            self._doku_block = rest
+            if not self.doku.ist_web:
+                self._doku_zeigen()
+            else:
+                self.doku.js(f"werkstattWaehle({rest!r}, true)")
+            return
+        if art == "zeigen":
+            self.zeige_block(rest)
+            return
+        self._link(url)
+
+    def zeige_block(self, block_id: str):
+        """Bauteile eines Funktionsblocks in der Platinenansicht hervorheben."""
+        from ..platine import erklaerung
+        if self.pl is None:
+            return
+        b = next((x for x in erklaerung.bloecke(self.pl) if x.id == block_id), None)
+        if not b or not b.refs:
+            return
+        self.tabs.setCurrentIndex(self.T_PLATINE)
+        self.ansicht.hervorheben(refs=set(b.refs))
+        self.ansicht.zeige_ganz()
+        self.pl_detail.setHtml(f"<h2>{b.titel}</h2><p>{b.was}</p><p>" + ", ".join(
+            f"<a href='{doku.href('bauteil', r)}'>{r}</a> {self.pl.bauteile[r].wert}" for r in b.refs) + "</p>")
+        self._status(f"{b.titel}: {len(b.refs)} Bauteile hervorgehoben")
 
     def _knoepfe(self):
         self.zurueck.setEnabled(self._pos > 0)
@@ -445,9 +497,10 @@ class Seite(QWidget):
         self._fuelle_bom()
         self._fuelle_vergleiche()
         try:
-            self.doku.setMarkdown(doku.markdown(pl))
+            self._doku_zeigen()
         except Exception as e:  # noqa: BLE001
-            self.doku.setPlainText(f"README konnte nicht angezeigt werden: {e}")
+            import html as _h
+            self.doku.zeige(f"<p>Die Erklärung konnte nicht angezeigt werden: {_h.escape(str(e))}</p>")
         self._status(f"Platine eingelesen: {len(pl.bauteile)} Bauteile, {len(pl.netznamen())} Netze")
 
     def _status(self, text: str):
@@ -535,7 +588,7 @@ class Seite(QWidget):
         s = url.toString()
         z = doku.link_ziel(s)
         if z:
-            von_doku = self.sender() is self.doku
+            von_doku = self.sender() is self.doku or self.tabs.currentIndex() == self.T_DOKU
             self.gehe(z, tab=(self.T_NETZE if z[0] == "netz" else self.T_BAUTEILE) if von_doku else None)
             return
         if self.pl is not None:
@@ -546,7 +599,7 @@ class Seite(QWidget):
         if url.scheme() in ("http", "https"):
             QDesktopServices.openUrl(url)
         elif s.startswith("#"):
-            self.doku.scrollToAnchor(s[1:])
+            self.doku.scrolle_zu(s[1:])
 
     def _aktuelles(self):
         if 0 <= self._pos < len(self._verlauf):

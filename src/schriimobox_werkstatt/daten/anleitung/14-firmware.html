@@ -1,13 +1,16 @@
 <h1>Seite Firmware</h1>
-<p>Zur <a href="werkstatt:firmware">Seite Firmware</a>. Die Firmware ist das Programm im Arduino Nano. Die Box nutzt <b>TonUINO-TNG</b>.</p>
-<ol>
+<p>Die Firmware ist das Programm im Arduino Nano. Die Box nutzt <b>TonUINO-TNG</b>. <a class="knopf" href="werkstatt:firmware">Seite Firmware öffnen</a></p>
+<h2 id="ablauf">Der Ablauf</h2>
+<ol class="schritte">
 <li><b>Einstellen:</b> Die wichtigsten Optionen (zum Beispiel Lautstärke-Grenzen, ausgeblendete Modi, Akku-Überwachung) werden in der Werkstatt gesetzt. Die Quellen werden bei Bedarf von der Projektseite geholt (git).</li>
 <li><b>Bauen:</b> PlatformIO übersetzt den Quelltext. Das dauert beim ersten Mal einige Minuten, weil Hilfspakete geladen werden.</li>
 <li><b>Flashen:</b> Nano per USB-Datenkabel anstecken, Anschluss wählen, auf den Nano spielen (avrdude).</li>
-<li><b>EEPROM löschen:</b> Setzt alle gespeicherten Einstellungen des Nano zurück, auch Menü-Schutz und PIN. Die Karten bleiben gültig.</li>
-<li><b>Monitor:</b> Zeigt die Textmeldungen des Nano. Nützlich zur Fehlersuche.</li>
 </ol>
-<h2>Varianten</h2>
+<div class="raster">
+<div class="karte"><h3>EEPROM löschen</h3><p>Setzt alle gespeicherten Einstellungen des Nano zurück, auch Menü-Schutz und PIN. Die Karten bleiben gültig.</p></div>
+<div class="karte"><h3>Monitor</h3><p>Zeigt die Textmeldungen des Nano. Nützlich zur Fehlersuche.</p></div>
+</div>
+<h2 id="varianten">Varianten</h2>
 <p>Eine <b>Variante</b> ist eine fertige Zusammenstellung: welche TonUINO-Version, welche Anpassungen am Quelltext (ein <i>Patch</i>, also eine Liste von Änderungen) und welche Einstellungen. Oben auf der Seite wählt man die Variante aus; alles, was man danach einstellt, gehört zu ihr und wird sofort gespeichert.</p>
 <ul>
 <li><b>Schriimobox</b> (eingebaut): mit dem Patch aus dem Firmware-Ordner des Projekts – passend zur Schriimobox-Platine.</li>
@@ -15,4 +18,4 @@
 <li><b>Importieren:</b> Eine heruntergeladene <code>.patch</code>- oder <code>.diff</code>-Datei, ein ZIP oder ein Ordner mit <code>variante.json</code> wird zu einer neuen Variante. Die Werkstatt prüft dabei, ob der Patch zur eingestellten TonUINO-Version passt, und sagt das deutlich.</li>
 <li><b>Exportieren</b> speichert die Variante als ZIP zum Weitergeben. <b>Duplizieren</b> ist praktisch, um etwas auszuprobieren, ohne das Bewährte zu verändern. Eingebaute Varianten lassen sich nicht löschen.</li>
 </ul>
-<p>Wird der Nano nicht erkannt, siehe <a href="kapitel:hilfe-werkstatt">Probleme mit der Werkstatt</a>.</p>
+<div class="hinweis">Wird der Nano nicht erkannt, siehe <a href="kapitel:hilfe-werkstatt">Probleme mit der Werkstatt</a>.</div>

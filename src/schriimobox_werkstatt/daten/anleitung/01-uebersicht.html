@@ -1,36 +1,39 @@
 <h1>Auf einen Blick</h1>
 <p>So einfach geht es: einschalten, Karte auflegen, zuhören.</p>
-<ol>
-<li><b>Einschalten:</b> Play kurz drücken. Die Tasten blinken, die Box wartet auf eine Karte.</li>
-<li><b>Karte auflegen:</b> Karte an die Box halten. Ein Lauflicht zeigt, dass sie erkannt wurde.</li>
-<li><b>Zuhören:</b> Die Musik startet. Die Karte darf wieder weg, es spielt weiter.</li>
+<div class="foto-streifen"><img src="../bilder/hell.jpg" alt="Die Box auf der Werkbank"></div>
+<ol class="schritte gross">
+<li><b>Einschalten</b><br><span class="taste gruen">Play</span> <span class="kurz">kurz</span> drücken. Die Tasten blinken, die Box wartet auf eine Karte.</li>
+<li><b>Karte auflegen</b><br>Karte an die Box halten. Ein Lauflicht zeigt, dass sie erkannt wurde.</li>
+<li><b>Zuhören</b><br>Die Musik startet. Die Karte darf wieder weg, es spielt weiter.</li>
 </ol>
-<h2>Ein- und Ausschalten</h2>
-<p><b>Einschalten:</b> Play <b>kurz</b>. Ist eine Start-Kurzwahl eingerichtet (<a href="kapitel:kurzwahl">Kurzwahl</a>), spielt sie gleich los. Sonst kommt ein Pling.</p>
-<p><b>Ausschalten:</b> Musik anhalten (Play kurz), dann Play <b>lang</b> drücken. Es kommt ein Pling, beim Loslassen geht die Box aus.</p>
-<p><b>Automatisch aus:</b> Nach einer einstellbaren Zeit ohne Musik schaltet die Box sich selbst ab und schont den Akku (<a href="kapitel:adminmenue">Admin-Menü</a>, Punkt 8).</p>
-<h2>Alle Tasten</h2>
-<table border="1" cellspacing="0" cellpadding="5">
+<h2 id="ein-aus">Ein- und Ausschalten</h2>
+<div class="raster">
+<div class="karte"><h3>Einschalten</h3><p><span class="taste gruen">Play</span> <span class="kurz">kurz</span>. Ist eine Start-Kurzwahl eingerichtet (<a href="kapitel:kurzwahl">Kurzwahl</a>), spielt sie gleich los. Sonst kommt ein Pling.</p></div>
+<div class="karte"><h3>Ausschalten</h3><p>Musik anhalten (<span class="taste gruen">Play</span> <span class="kurz">kurz</span>), dann <span class="taste gruen">Play</span> <span class="lang">lang</span> drücken. Es kommt ein Pling, beim Loslassen geht die Box aus.</p></div>
+<div class="karte"><h3>Automatisch aus</h3><p>Nach einer einstellbaren Zeit ohne Musik schaltet die Box sich selbst ab und schont den Akku (<a href="kapitel:adminmenue">Admin-Menü</a>, Punkt 8).</p></div>
+</div>
+<h2 id="tasten">Alle Tasten</h2>
+<table>
 <tr><th>Taste</th><th>Musik läuft</th><th>Pause oder Box wartet</th></tr>
-<tr><td>Play kurz</td><td>Pause</td><td>weiterspielen</td></tr>
-<tr><td>Play lang</td><td>sagt die Nummer des Titels an</td><td><b>Box ausschalten</b></td></tr>
-<tr><td>Blau kurz</td><td>lauter</td><td>-</td></tr>
-<tr><td>Blau lang</td><td>nächster Titel</td><td>Kurzwahl 2 (falls eingerichtet)</td></tr>
-<tr><td>Rot kurz</td><td>leiser</td><td>-</td></tr>
-<tr><td>Rot lang</td><td>vorheriger Titel</td><td>Kurzwahl 3 (falls eingerichtet)</td></tr>
-<tr><td>Rot + Blau zusammen lang</td><td>zurück zum ersten Titel</td><td>Kurzwahl 1 (falls eingerichtet)</td></tr>
-<tr><td>alle drei zusammen lang</td><td colspan="2"><b>Admin-Menü</b> öffnen</td></tr>
+<tr><td><span class="taste gruen">Play</span> <span class="kurz">kurz</span></td><td>Pause</td><td>weiterspielen</td></tr>
+<tr><td><span class="taste gruen">Play</span> <span class="lang">lang</span></td><td>sagt die Nummer des Titels an</td><td><b>Box ausschalten</b></td></tr>
+<tr><td><span class="taste blau">Blau</span> <span class="kurz">kurz</span></td><td>lauter</td><td>–</td></tr>
+<tr><td><span class="taste blau">Blau</span> <span class="lang">lang</span></td><td>nächster Titel</td><td>Kurzwahl 2 (falls eingerichtet)</td></tr>
+<tr><td><span class="taste rot">Rot</span> <span class="kurz">kurz</span></td><td>leiser</td><td>–</td></tr>
+<tr><td><span class="taste rot">Rot</span> <span class="lang">lang</span></td><td>vorheriger Titel</td><td>Kurzwahl 3 (falls eingerichtet)</td></tr>
+<tr><td><span class="taste rot">Rot</span> + <span class="taste blau">Blau</span> zusammen <span class="lang">lang</span></td><td>zurück zum ersten Titel</td><td>Kurzwahl 1 (falls eingerichtet)</td></tr>
+<tr><td><span class="taste alle">alle drei</span> zusammen <span class="lang">lang</span></td><td colspan="2"><b>Admin-Menü</b> öffnen</td></tr>
 </table>
-<p>Kurz und lang lassen sich tauschen (<a href="kapitel:adminmenue">Admin-Menü</a>, Punkt 10).</p>
-<h2>Was das Licht sagt</h2>
-<table border="1" cellspacing="0" cellpadding="5">
+<div class="tipp">Kurz und lang lassen sich tauschen (<a href="kapitel:adminmenue">Admin-Menü</a>, Punkt 10).</div>
+<h2 id="licht">Was das Licht sagt</h2>
+<table class="licht">
 <tr><th>Licht der Tasten</th><th>Bedeutung</th></tr>
-<tr><td>alle drei blinken gemeinsam</td><td>Box ist an und wartet auf eine Karte (auch im Admin-Menü)</td></tr>
-<tr><td>Lauflicht rot, grün, blau</td><td>Karte erkannt, Musik startet</td></tr>
-<tr><td>alle drei leuchten</td><td>Musik läuft</td></tr>
-<tr><td>nur Play blinkt</td><td>Pause</td></tr>
-<tr><td>kurzes Flackern</td><td>Tastendruck erkannt</td></tr>
-<tr><td>alles dunkel</td><td>Box ist aus</td></tr>
+<tr><td><span class="leds blinken"><i class="r"></i><i class="g"></i><i class="b"></i></span>alle drei blinken gemeinsam</td><td>Box ist an und wartet auf eine Karte (auch im Admin-Menü)</td></tr>
+<tr><td><span class="leds lauf"><i class="r"></i><i class="g"></i><i class="b"></i></span>Lauflicht rot, grün, blau</td><td>Karte erkannt, Musik startet</td></tr>
+<tr><td><span class="leds"><i class="r"></i><i class="g"></i><i class="b"></i></span>alle drei leuchten</td><td>Musik läuft</td></tr>
+<tr><td><span class="leds"><i class="r aus"></i><i class="g blinkt"></i><i class="b aus"></i></span>nur Play blinkt</td><td>Pause</td></tr>
+<tr><td><span class="leds"><i class="r halb"></i><i class="g halb"></i><i class="b halb"></i></span>kurzes Flackern</td><td>Tastendruck erkannt</td></tr>
+<tr><td><span class="leds"><i class="r aus"></i><i class="g aus"></i><i class="b aus"></i></span>alles dunkel</td><td>Box ist aus</td></tr>
 </table>
-<h2>Lade-Licht</h2>
-<p><b>Rot:</b> Akku lädt. <b>Grün:</b> Akku ist voll. Das Licht leuchtet nur, wenn das Netzteil steckt. Mehr dazu unter <a href="kapitel:hoeren#akku">Akku und Laden</a>.</p>
+<h2 id="ladelicht">Lade-Licht</h2>
+<p><span class="lade rot">Rot</span> Akku lädt. <span class="lade gruen">Grün</span> Akku ist voll. Das Licht leuchtet nur, wenn das Netzteil steckt. Mehr dazu unter <a href="kapitel:hoeren#akku">Akku und Laden</a>.</p>

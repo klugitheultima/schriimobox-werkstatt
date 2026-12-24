@@ -68,7 +68,7 @@ class PfadFeld(QWidget):
             return
         da = pfad.exists()
         self.info.setText(f"{kopf}{pfad}  -  {'vorhanden' if da else 'nicht gefunden'}")
-        self.info.setStyleSheet("color: #2e7d32;" if da else "color: #b26a00;")
+        self.info.setStyleSheet("color: #2e8540;" if da else "color: #b7791f;")
 
 
 class Seite(QWidget):
@@ -107,7 +107,7 @@ class Seite(QWidget):
         self.widmung = QLabel(); self.widmung.setWordWrap(True)
         wz = QWidget(); wl = QHBoxLayout(wz); wl.setContentsMargins(0, 0, 0, 0)
         wl.addWidget(self.widmung, 1)
-        wb = QPushButton("→ einstellen unter „Karten & Aufkleber“")
+        wb = QPushButton("→ einstellen unter „Karten && Aufkleber“")
         wb.clicked.connect(lambda: self.fenster.gehe_zu("karten") if hasattr(self.fenster, "gehe_zu") else None)
         wl.addWidget(wb)
         f2.addRow("Name der SD-Karte:", self.sd_name)

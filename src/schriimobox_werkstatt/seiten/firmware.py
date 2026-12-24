@@ -189,7 +189,7 @@ class Seite(QWidget):
         p = next((x for x in self._ports if x.geraet == port), None)
         z = geraete.zugriff_pruefen(port)
         if not z.ok:
-            self.port_info.setText(f"<span style='color:#c0392b'><b>{z.text}</b></span>")
+            self.port_info.setText(f"<span style='color:#c62828'><b>{z.text}</b></span>")
             if z.befehl:
                 self.rechte_befehl.setText(z.befehl); self.rechte_zeile.show()
         elif p and p.wahrscheinlich_nano:
@@ -420,7 +420,7 @@ class Seite(QWidget):
             if info:
                 self.commit_info.setText(f"✔ {info}")
             else:
-                self.commit_info.setText("<span style='color:#c0392b'>Diese Version ist im Ordner nicht "
+                self.commit_info.setText("<span style='color:#c62828'>Diese Version ist im Ordner nicht "
                                          "vorhanden. „Neueste Version holen“ drücken oder Commit prüfen.</span>")
         else:
             self.klon_lab.setText(f"{klon}  <i>(noch nicht heruntergeladen)</i>")
@@ -443,11 +443,11 @@ class Seite(QWidget):
                                                                   if self.v.eingebaut == varianten.SCHRIIMOBOX else ""))
         txt = ""
         if p and not p.is_file():
-            txt = "<span style='color:#c0392b'>Datei fehlt.</span>"
+            txt = "<span style='color:#c62828'>Datei fehlt.</span>"
         elif p and da and git:
             z, meldung = varianten.pruefen(self.v, p, klon)
             if z == quelle.PASST_NICHT:
-                txt = "<span style='color:#c0392b'>" + meldung.replace("\n", "<br>") + "</span>"
+                txt = "<span style='color:#c62828'>" + meldung.replace("\n", "<br>") + "</span>"
             else:
                 txt = meldung
             n = len(quelle.patch_dateien(p))
@@ -547,7 +547,7 @@ class Seite(QWidget):
                              tip="Zeigt, was gegenüber dem Original-TNG geändert wird.")
         oben.addWidget(self.b_diff)
         av.addLayout(oben)
-        self.warn_lab = QLabel(); self.warn_lab.setWordWrap(True); self.warn_lab.setStyleSheet("color:#b9770e")
+        self.warn_lab = QLabel(); self.warn_lab.setWordWrap(True); self.warn_lab.setStyleSheet("color:#b7791f")
         av.addWidget(self.warn_lab)
 
         flaeche = QScrollArea(); flaeche.setWidgetResizable(True); flaeche.setFrameShape(QFrame.NoFrame)
@@ -748,7 +748,7 @@ class Seite(QWidget):
     # ------------------------------------------------------------------ Tab Bauen
     def _tab_bauen(self):
         w = QWidget(); v = QVBoxLayout(w)
-        self.pio_box = QFrame(); self.pio_box.setProperty("rolle", "karte")
+        self.pio_box = QFrame(); self.pio_box.setProperty("rolle", "karte_hinweis")
         pb = QHBoxLayout(self.pio_box)
         self.pio_lab = QLabel(); self.pio_lab.setWordWrap(True)
         pb.addWidget(self.pio_lab, 1)
@@ -887,7 +887,7 @@ class Seite(QWidget):
     def _ergebnis(self, ok: bool, text: str):
         self.ergebnis.setText(("✔ " if ok else "✘ ") + text)
         self.ergebnis.setStyleSheet(
-            f"background:{'#8fc13a' if ok else '#c0392b'}; color:{'#10200a' if ok else 'white'};"
+            f"background:{'#8fc13a' if ok else '#c62828'}; color:{'#16260d' if ok else 'white'};"
             "font-size:16px; font-weight:600; padding:10px; border-radius:6px;")
         self.ergebnis.show()
 
@@ -917,7 +917,7 @@ class Seite(QWidget):
                 g = geraete.groesse_lesen("\n".join(self._gesammelt))
                 t = g.text()
                 if g.zu_gross:
-                    self.groesse_lab.setText(f"<span style='color:#c0392b'><b>Zu groß für den Nano!</b> {t}</span>"
+                    self.groesse_lab.setText(f"<span style='color:#c62828'><b>Zu groß für den Nano!</b> {t}</span>"
                                              "<br>Weniger Funktionen einschalten oder Meldungen (Log) sparsamer.")
                     self._ergebnis(False, "Firmware ist zu groß für den Nano.")
                     self._weiter(False); return

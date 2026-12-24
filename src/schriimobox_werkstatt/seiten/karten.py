@@ -21,7 +21,7 @@ from ..aufkleber.modell import Karte, MODI, SPEZIAL
 from ..stil import fehler, frage, titel
 
 SHY = "­"
-VOREINGESTELLTE_FARBEN = ["#b3261e", "#c0392b", "#d6336c", "#c2562b", "#e07b39", "#d18b00",
+VOREINGESTELLTE_FARBEN = ["#c62828", "#c0392b", "#d6336c", "#c2562b", "#e07b39", "#d18b00",
                           "#2e8b57", "#1b7f5a", "#0c8599", "#1f6fb2", "#3d5a9e", "#2b3a67",
                           "#7048e8", "#7a5195", "#8a2b2b", "#444444"]
 BILDTYPEN = "Bilder (*.jpg *.jpeg *.png *.webp *.bmp)"
@@ -66,7 +66,7 @@ class CoverWahl(QDialog):
         l.addWidget(knoepfe)
         self._dateien = sorted(p for p in ordner.iterdir()
                                if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")) if ordner.is_dir() else []
-        leer = QPixmap(120, 120); leer.fill(QColor("#eeeeee"))
+        leer = QPixmap(120, 120); leer.fill(QColor("#eef6e2"))
         self._items = []
         for p in self._dateien:
             it = QListWidgetItem(QIcon(leer), p.stem)
@@ -273,7 +273,7 @@ class Seite(QWidget):
 
         # Bild
         bw = QWidget(); bl = QHBoxLayout(bw); bl.setContentsMargins(0, 0, 0, 0)
-        self.f_bild = QLabel(); self.f_bild.setFixedSize(64, 64); self.f_bild.setStyleSheet("border:1px solid #ccc")
+        self.f_bild = QLabel(); self.f_bild.setFixedSize(64, 64); self.f_bild.setStyleSheet("border:1px solid #d7e3c6; border-radius:6px; background:#ffffff")
         self.f_bild.setAlignment(Qt.AlignCenter)
         bl.addWidget(self.f_bild)
         spalte = QVBoxLayout()
@@ -378,7 +378,7 @@ class Seite(QWidget):
         nav.addWidget(self.b_zurueck); nav.addWidget(self.seiten_info, 1); nav.addWidget(self.b_vor)
         rechts.addLayout(nav)
         self.vorschau_seite = QLabel(); self.vorschau_seite.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
-        self.vorschau_seite.setStyleSheet("background:#888; padding:8px;")
+        self.vorschau_seite.setStyleSheet("background:#dfe8d2; border-radius:10px; padding:8px;")
         rechts.addWidget(self.vorschau_seite)
 
         l.addLayout(rechts); l.addLayout(links)
@@ -492,7 +492,7 @@ class Seite(QWidget):
                 sich = (f"Eine Kopie wurde gesichert als „{ex.sicherung.name}“." if ex.sicherung
                         else "Achtung: Es konnte keine Sicherungskopie angelegt werden.")
                 self.hinweis.setText(
-                    f"<b style='color:#c0392b'>Die Kartendatei {ex.pfad} ist beschädigt und konnte nicht gelesen "
+                    f"<b style='color:#c62828'>Die Kartendatei {ex.pfad} ist beschädigt und konnte nicht gelesen "
                     f"werden</b> ({ex.grund}). {sich} Die Datei wird NICHT verändert. Entweder die Datei reparieren "
                     "und die Seite neu öffnen, oder „Neu anfangen“ wählen (Karten werden dann neu aus dem "
                     "Kartenplan vorgeschlagen, Häkchen „gedruckt/angelernt“ sind weg).")
@@ -926,7 +926,7 @@ class Seite(QWidget):
         gb = x0 + L.spalten * L.breite + (L.spalten - 1) * L.luecke_x
         gh = y0 + L.zeilen * L.hoehe + (L.zeilen - 1) * L.luecke_y
         if x0 < 0 or y0 < 0 or gb > zeichnen.A4_B + 0.01 or gh > zeichnen.A4_H + 0.01:
-            warn = "<br><b style='color:#c0392b'>Achtung: Die Aufkleber passen so nicht auf ein A4-Blatt.</b>"
+            warn = "<br><b style='color:#c62828'>Achtung: Die Aufkleber passen so nicht auf ein A4-Blatt.</b>"
         self.druck_info.setText(f"{n} Aufkleber auf {s} Blatt ({L.pro_seite} pro Blatt). "
                                 f"Ränder: links {x0:.1f} mm, oben {y0:.1f} mm.{warn}")
 

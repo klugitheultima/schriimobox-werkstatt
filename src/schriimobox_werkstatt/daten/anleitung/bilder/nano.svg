@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-label="Arduino Nano am USB-Kabel">
+ <path d="M196 118 C150 118 150 170 104 170 H44" fill="none" stroke="#2f3542" stroke-width="9" stroke-linecap="round"/>
+ <rect x="8" y="128" width="96" height="64" rx="8" fill="#e9eee3" stroke="#2f3542" stroke-width="4"/>
+ <rect x="18" y="138" width="76" height="44" rx="3" fill="#24451a"/>
+ <path d="M30 168 l14 -12 10 8 12 -14 16 18" fill="none" stroke="#8fc13a" stroke-width="4" stroke-linejoin="round"/>
+ <rect x="0" y="192" width="112" height="10" rx="5" fill="#2f3542"/>
+ <rect x="182" y="108" width="22" height="20" rx="3" fill="#b8bfc8" stroke="#2f3542" stroke-width="2.5"/>
+ <rect x="200" y="56" width="112" height="124" rx="8" fill="#1f5fae"/>
+ <g fill="#d9b44a"><circle cx="212" cy="68" r="3.5"/><circle cx="212" cy="80" r="3.5"/><circle cx="212" cy="92" r="3.5"/><circle cx="212" cy="104" r="3.5"/><circle cx="212" cy="132" r="3.5"/><circle cx="212" cy="144" r="3.5"/><circle cx="212" cy="156" r="3.5"/><circle cx="212" cy="168" r="3.5"/>
+ <circle cx="300" cy="68" r="3.5"/><circle cx="300" cy="80" r="3.5"/><circle cx="300" cy="92" r="3.5"/><circle cx="300" cy="104" r="3.5"/><circle cx="300" cy="132" r="3.5"/><circle cx="300" cy="144" r="3.5"/><circle cx="300" cy="156" r="3.5"/><circle cx="300" cy="168" r="3.5"/></g>
+ <rect x="236" y="96" width="40" height="40" rx="3" fill="#20242c" transform="rotate(45 256 116)"/>
+ <rect x="248" y="150" width="20" height="10" rx="2" fill="#e6e6e6"/>
+ <circle cx="282" cy="160" r="4" fill="#8fc13a"/>
+ <text x="256" y="44" text-anchor="middle" font-family="Ubuntu,sans-serif" font-weight="700" font-size="15" fill="#24451a">Arduino Nano</text>
+</svg>

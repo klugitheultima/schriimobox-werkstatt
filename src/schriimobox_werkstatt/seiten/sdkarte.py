@@ -22,7 +22,7 @@ from ..medien import analyse as an, karte, plan as planmod, umwandeln as uw, zwi
 from ..prozess import Protokoll
 from ..stil import fehler, frage, titel
 
-AMPEL_FARBE = {"gruen": "#3aa635", "gelb": "#e0a800", "rot": "#c0392b", "": "#bbbbbb"}
+AMPEL_FARBE = {"gruen": "#2e8540", "gelb": "#e0a800", "rot": "#c62828", "": "#c2c9b8"}
 AMPEL_TEXT = {"gruen": "passt", "gelb": "besser aufbereiten", "rot": "muss umgewandelt werden", "": "nicht geprüft"}
 
 
@@ -189,7 +189,7 @@ class Seite(QWidget):
         v.addWidget(titel("SD-Karte", "Hier kommen neue Lieder und Hörspiele auf die Box: erst in den "
                           "Zwischenspeicher, dann prüfen und aufbereiten, dann einsortieren und auf die Karte schreiben. "
                           "Vorhandene Ordner- und Dateinummern werden nie verändert, damit alle Karten gültig bleiben."))
-        self.banner = QFrame(); self.banner.setProperty("rolle", "karte")
+        self.banner = QFrame(); self.banner.setProperty("rolle", "karte_hinweis")
         bl = QHBoxLayout(self.banner)
         self.banner_text = QLabel(); self.banner_text.setWordWrap(True); bl.addWidget(self.banner_text, 1)
         b = _knopf("Zu den Einstellungen"); b.clicked.connect(lambda: self.fenster and self.fenster.gehe_zu("einstellungen"))
@@ -399,7 +399,7 @@ class Seite(QWidget):
                 it.setForeground(1, QBrush(QColor("#888")))
                 it.setText(1, i.titel + "  (leer – Platzhalter)")
             if not i.vorhanden:
-                it.setForeground(4, QBrush(QColor("#c0392b")))
+                it.setForeground(4, QBrush(QColor("#c62828")))
             for ep in i.episoden:
                 von, bis = ep.get("von"), ep.get("bis")
                 bereich = f"Datei {von:03d}" if von == bis else f"Datei {von:03d}–{bis:03d}"
@@ -430,7 +430,7 @@ class Seite(QWidget):
             warn.append("Mehr als 32 GB: Der MP3-Player kann offiziell nur Karten bis 32 GB.")
         txt = " &nbsp;·&nbsp; ".join(teile)
         if warn:
-            txt += "<br><span style='color:#c0392b'><b>Achtung:</b> " + " ".join(warn) + "</span>"
+            txt += "<br><span style='color:#c62828'><b>Achtung:</b> " + " ".join(warn) + "</span>"
         self.ue_info.setText(txt)
 
     def _gewaehlter_ordner(self) -> int | None:
@@ -738,7 +738,7 @@ class Seite(QWidget):
                 z.append(f"{n} von {len(e.dateien)} Dateien in Ordner <b>{v.nr:02d}</b> werden durch die "
                          "aufbereitete Fassung ersetzt (gleicher Name, alte Datei wird gesichert).")
         if v.fehler:
-            z.append("<span style='color:#c0392b'>" + "<br>".join(v.fehler[:4]) + "</span>")
+            z.append("<span style='color:#c62828'>" + "<br>".join(v.fehler[:4]) + "</span>")
         return " ".join(z[:1]) + ("<br>" + "<br>".join(z[1:]) if len(z) > 1 else "")
 
     def _titel_bearbeiten(self, it, spalte):
@@ -1027,7 +1027,7 @@ class Seite(QWidget):
     def _quelle_info(self):
         sd = self._sd()
         if not sd or not (sd / "mp3").is_dir():
-            self.k_quelle.setText(f"<b>Quelle:</b> {sd or '(nicht eingestellt)'} – <span style='color:#c0392b'>"
+            self.k_quelle.setText(f"<b>Quelle:</b> {sd or '(nicht eingestellt)'} – <span style='color:#c62828'>"
                                   "kein gültiger Kartenordner (mp3/ fehlt)</span>")
             self._quelle_bytes = 0
             return
@@ -1040,7 +1040,7 @@ class Seite(QWidget):
              f"Ordner bis {hoechster:02d}")
         doppelt = karte.doppelte_kurznamen(liste)
         if doppelt:
-            t += "<br><span style='color:#c0392b'>Nummer doppelt: " + "; ".join(doppelt[:3]) + "</span>"
+            t += "<br><span style='color:#c62828'>Nummer doppelt: " + "; ".join(doppelt[:3]) + "</span>"
         self.k_quelle.setText(t)
 
     def karten_suchen(self):
@@ -1055,7 +1055,7 @@ class Seite(QWidget):
             for mp in g.mountpoints:
                 inh = karte.inhalt_kurz(mp)
                 t += f"\n      Inhalt: {inh or '(leer)'}"
-            it = QListWidgetItem(_punkt("#e0a800" if g.ueber_32gb else "#3aa635"), t)
+            it = QListWidgetItem(_punkt("#e0a800" if g.ueber_32gb else "#2e8540"), t)
             self.k_liste.addItem(it)
         if not self.geraete:
             self.k_info.setText("Keine SD-Karte gefunden. Karte einstecken und „Karten suchen“ drücken. "
@@ -1087,9 +1087,9 @@ class Seite(QWidget):
                          f"{planmod.lesbar_groesse(sp[1])}")
         z.append(f"Benötigt: {planmod.lesbar_groesse(need)}")
         if need > g.groesse * 0.97:
-            z.append("<span style='color:#c0392b'><b>Die Karte ist zu klein.</b></span>")
+            z.append("<span style='color:#c62828'><b>Die Karte ist zu klein.</b></span>")
         if g.ueber_32gb:
-            z.append("<span style='color:#c0392b'><b>Hinweis:</b> Karte ist größer als 32 GB. Der MP3-Player "
+            z.append("<span style='color:#c62828'><b>Hinweis:</b> Karte ist größer als 32 GB. Der MP3-Player "
                      "verträgt offiziell nur Karten bis 32 GB.</span>")
         self.k_info.setText("<br>".join(z))
 

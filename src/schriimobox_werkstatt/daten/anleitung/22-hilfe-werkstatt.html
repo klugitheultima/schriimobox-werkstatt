@@ -1,25 +1,21 @@
 <h1>Probleme mit der Werkstatt</h1>
-<h2>Der Nano wird nicht erkannt</h2>
-<ul>
+<p>Die häufigsten Stolpersteine am Computer und wie man sie löst.</p>
+<h2 id="nano">Der Nano wird nicht erkannt</h2>
+<ol class="schritte">
 <li>Viele USB-Kabel laden nur und übertragen keine Daten. Ein anderes <b>Datenkabel</b> nehmen.</li>
 <li><b>Linux:</b> Der Benutzer muss in der Gruppe <code>dialout</code> sein: <code>sudo usermod -aG dialout $USER</code>, dann ab- und wieder anmelden.</li>
 <li>Manche Nano-Nachbauten haben den Chip CH340 und brauchen unter Windows einen Treiber.</li>
 <li>Anderen USB-Anschluss probieren. Alle anderen Programme schließen, die den Anschluss nutzen (zum Beispiel ein offener Monitor).</li>
-<li>Beim Flashen die falsche Bootloader-Einstellung: Bei Nachbauten hilft oft "Old Bootloader".</li>
-</ul>
-<h2>Werkzeug fehlt</h2>
-<p>Auf der <a href="werkstatt:einstellungen">Seite Einstellungen</a> steht in der Werkzeug-Tabelle, was fehlt und wie man es installiert. Linux: <code>sudo apt install ffmpeg avrdude udisks2 dosfstools git</code>. PlatformIO: <code>pipx install platformio</code>.</p>
-<h2>Seite zeigt "Projektordner nicht gesetzt"</h2>
-<p>Auf der <a href="werkstatt:einstellungen">Seite Einstellungen</a> den Projektordner wählen und speichern.</p>
-<h2>SD-Karte wird nicht erkannt oder lässt sich nicht beschreiben</h2>
-<ul>
-<li>Karte neu einstecken. Prüfen, ob der Schreibschutz-Schalter am Adapter offen ist.</li>
-<li>Unter Linux muss <code>udisks2</code> installiert sein.</li>
-<li>Formatiert wird als FAT32. Karten über 32 GB funktionieren oft, sind aber unsicher.</li>
-</ul>
-<h2>Titel starten auf der Box langsam</h2>
-<p>Die Karte ist zu voll oder die Dateien sind uneinheitlich. Weniger Dateien auf die Karte und alles <a href="kapitel:w-sdkarte">aufbereiten</a>.</p>
-<h2>Eine RFID-Karte wird nicht erkannt</h2>
-<p>Karte flach und mittig an die Box halten. Metall hinter der Karte stört. Nur Karten und Chips vom Typ MIFARE Classic (13,56 MHz) verwenden.</p>
-<h2>Firmware lässt sich nicht bauen</h2>
-<p>Beim ersten Bauen lädt PlatformIO Pakete aus dem Internet. Internetverbindung prüfen, im Protokoll die letzte Fehlerzeile lesen.</p>
+<li>Beim Flashen die falsche Bootloader-Einstellung: Bei Nachbauten hilft oft „Old Bootloader“.</li>
+</ol>
+<h2 id="werkzeug">Werkzeug fehlt</h2>
+<p>Auf der <a href="werkstatt:einstellungen">Seite Einstellungen</a> steht in der Werkzeug-Tabelle, was fehlt und wie man es installiert.</p>
+<pre><code>sudo apt install ffmpeg avrdude udisks2 dosfstools git
+pipx install platformio</code></pre>
+<dl class="probleme">
+<dt>Seite zeigt „Projektordner nicht gesetzt“</dt><dd>Auf der <a href="werkstatt:einstellungen">Seite Einstellungen</a> den Projektordner wählen und speichern.</dd>
+<dt>SD-Karte wird nicht erkannt oder lässt sich nicht beschreiben</dt><dd>Karte neu einstecken. Prüfen, ob der Schreibschutz-Schalter am Adapter offen ist. Unter Linux muss <code>udisks2</code> installiert sein. Formatiert wird als FAT32. Karten über 32 GB funktionieren oft, sind aber unsicher.</dd>
+<dt>Titel starten auf der Box langsam</dt><dd>Die Karte ist zu voll oder die Dateien sind uneinheitlich. Weniger Dateien auf die Karte und alles <a href="kapitel:w-sdkarte">aufbereiten</a>.</dd>
+<dt>Eine RFID-Karte wird nicht erkannt</dt><dd>Karte flach und mittig an die Box halten. Metall hinter der Karte stört. Nur Karten und Chips vom Typ MIFARE Classic (13,56 MHz) verwenden.</dd>
+<dt>Firmware lässt sich nicht bauen</dt><dd>Beim ersten Bauen lädt PlatformIO Pakete aus dem Internet. Internetverbindung prüfen, im Protokoll die letzte Fehlerzeile lesen.</dd>
+</dl>

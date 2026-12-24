@@ -6,12 +6,13 @@ import traceback
 
 from PySide6.QtCore import Qt, QSize, QTranslator, QLibraryInfo, QLocale, QLoggingCategory
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QApplication, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
+from PySide6.QtWidgets import (QApplication, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
                                QMainWindow, QStackedWidget, QVBoxLayout, QWidget)
 
 from . import __version__, config
 from .seiten import REIHENFOLGE
-from .stil import STIL, symbol
+from . import stil
+from .stil import FARBEN, STIL, logo, symbol
 
 
 class Fehlerseite(QWidget):
@@ -31,10 +32,9 @@ class Hauptfenster(QMainWindow):
         self.setWindowIcon(symbol("app"))
         self.resize(1280, 820)
         zentrum = QWidget(); h = QHBoxLayout(zentrum); h.setContentsMargins(0, 0, 0, 0); h.setSpacing(0)
-        self.liste = QListWidget(); self.liste.setObjectName("seitenleiste")
-        self.liste.setIconSize(QSize(22, 22)); self.liste.setFixedWidth(220)
+        leiste = self._seitenleiste()
         self.stapel = QStackedWidget()
-        h.addWidget(self.liste); h.addWidget(self.stapel, 1)
+        h.addWidget(leiste); h.addWidget(self.stapel, 1)
         self.setCentralWidget(zentrum)
         self.seiten = {}
         for name in REIHENFOLGE:
@@ -44,7 +44,9 @@ class Hauptfenster(QMainWindow):
             except Exception:
                 s = Fehlerseite(name, traceback.format_exc())
             self.seiten[name] = s
-            it = QListWidgetItem(symbol(getattr(s, "SYMBOL", "")), getattr(s, "TITEL", name))
+            self._seite_einpassen(s)
+            it = QListWidgetItem(symbol(getattr(s, "SYMBOL", ""), FARBEN["leiste_text"], FARBEN["auf_bambus"]),
+                                 getattr(s, "TITEL", name))
             it.setToolTip(getattr(s, "KURZ", ""))
             it.setData(Qt.UserRole, name)
             self.liste.addItem(it)
@@ -53,6 +55,43 @@ class Hauptfenster(QMainWindow):
         start = config.aktuell().zuletzt_seite
         self.liste.setCurrentRow(REIHENFOLGE.index(start) if start in REIHENFOLGE else 0)
         self.statusBar().showMessage("Bereit")
+
+    def _seitenleiste(self) -> QFrame:
+        """Dunkelgrüne Leiste links: Logo, drei Tasten-Punkte, Seiten, Version."""
+        leiste = QFrame(); leiste.setObjectName("leiste"); leiste.setFixedWidth(220)
+        v = QVBoxLayout(leiste); v.setContentsMargins(0, 26, 0, 14); v.setSpacing(0)
+        lg = QLabel(); lg.setObjectName("leiste_logo"); lg.setPixmap(logo(34, FARBEN["bambus_hell"]))
+        lg.setAlignment(Qt.AlignCenter); lg.setToolTip("Schriimobox-Werkstatt")
+        v.addWidget(lg)
+        unter = QLabel("Werkstatt"); unter.setAlignment(Qt.AlignCenter)
+        unter.setStyleSheet("font-size: 13px; font-weight: 600; letter-spacing: 1px; color: #b9d39a;")
+        v.addSpacing(6); v.addWidget(unter)
+        punkte = QLabel(); punkte.setAlignment(Qt.AlignCenter)
+        punkte.setText(" ".join(f"<span style='color:{FARBEN[c]}; font-size:15px'>●</span>"
+                                for c in ("rot", "gruen", "blau")))
+        v.addSpacing(2); v.addWidget(punkte); v.addSpacing(20)
+        self.liste = QListWidget(); self.liste.setObjectName("seitenleiste")
+        self.liste.setIconSize(QSize(20, 20)); self.liste.setFocusPolicy(Qt.NoFocus)
+        self.liste.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.liste.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        v.addWidget(self.liste, 1)
+        ver = QLabel(f"Version {__version__}"); ver.setObjectName("leiste_version"); ver.setAlignment(Qt.AlignCenter)
+        v.addWidget(ver)
+        return leiste
+
+    @staticmethod
+    def _seite_einpassen(s):
+        """Einheitliche Ränder und Seitenkopf-Symbol für jede Seite."""
+        lay = s.layout()
+        if lay is not None:
+            lay.setContentsMargins(24, 22, 24, 14)
+        try:
+            from PySide6.QtWidgets import QWidget as _W
+            kopf = s.findChild(_W, "seitenkopf")
+            if kopf is not None:
+                stil.kopf_symbol(kopf, getattr(s, "SYMBOL", ""))
+        except Exception:
+            pass
 
     def _wechsel(self, i):
         alt = self.stapel.currentWidget()
@@ -110,6 +149,7 @@ class Hauptfenster(QMainWindow):
 
 def main():
     QLoggingCategory.setFilterRules("qt.pdf.links=false")  # harmlose Meldungen bei PDF-Links
+    QApplication.setAttribute(Qt.AA_ShareOpenGLContexts)  # nötig für die Web-Ansichten (Anleitung, Platine)
     QApplication.setApplicationName("schriimobox-werkstatt")
     QApplication.setApplicationDisplayName("Schriimobox-Werkstatt")
     QApplication.setDesktopFileName("schriimobox-werkstatt")
@@ -121,7 +161,7 @@ def main():
         t = QTranslator(app)
         if t.load(QLocale("de_DE"), name, "_", pfad):
             app.installTranslator(t); app._uebersetzer.append(t)
-    app.setStyleSheet(STIL)
+    stil.einrichten(app)
     config.laden()
     f = Hauptfenster(); f.show()
     sys.exit(app.exec())

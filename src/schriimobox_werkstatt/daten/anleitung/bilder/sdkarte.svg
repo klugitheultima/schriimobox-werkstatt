@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 220" role="img" aria-label="SD-Karte mit Ordnern">
+ <path d="M24 30 h70 l26 26 v138 a10 10 0 0 1 -10 10 h-86 a10 10 0 0 1 -10 -10 v-154 a10 10 0 0 1 10 -10z" fill="#24451a"/>
+ <g fill="#d9b44a"><rect x="30" y="40" width="8" height="22" rx="2"/><rect x="44" y="40" width="8" height="22" rx="2"/><rect x="58" y="40" width="8" height="22" rx="2"/><rect x="72" y="40" width="8" height="22" rx="2"/><rect x="86" y="44" width="8" height="18" rx="2"/></g>
+ <rect x="28" y="96" width="80" height="66" rx="6" fill="#8fc13a"/>
+ <text x="68" y="126" text-anchor="middle" font-family="Ubuntu,sans-serif" font-weight="700" font-size="17" fill="#24451a">micro</text>
+ <text x="68" y="148" text-anchor="middle" font-family="Ubuntu,sans-serif" font-weight="800" font-size="22" fill="#24451a">SD</text>
+ <g font-family="Ubuntu,sans-serif" font-size="20" font-weight="700" fill="#24451a">
+  <path d="M138 118 v70 M138 40 v78" stroke="#b9c9a6" stroke-width="3" fill="none"/>
+  <g transform="translate(150 24)"><path d="M0 4 a4 4 0 0 1 4 -4 h14 l6 6 h22 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4z" fill="#9aa592"/><text x="60" y="22">mp3</text></g>
+  <g transform="translate(150 62)"><path d="M0 4 a4 4 0 0 1 4 -4 h14 l6 6 h22 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4z" fill="#9aa592"/><text x="60" y="22">advert</text></g>
+  <g transform="translate(150 100)"><path d="M0 4 a4 4 0 0 1 4 -4 h14 l6 6 h22 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4z" fill="#f0952a"/><text x="60" y="22">01</text></g>
+  <g transform="translate(150 138)"><path d="M0 4 a4 4 0 0 1 4 -4 h14 l6 6 h22 a4 4 0 0 1 4 4 v20 a4 4 0 0 1 -4 4 h-42 a4 4 0 0 1 -4 -4z" fill="#1aa39a"/><text x="60" y="22">02</text></g>
+  <g transform="translate(176 176)" font-weight="600" font-size="17"><rect width="18" height="22" rx="3" fill="#fff" stroke="#24451a" stroke-width="2"/><path d="M5 15 v-7 l8 -2 v7" stroke="#24451a" stroke-width="2" fill="none"/><text x="26" y="16">001.mp3</text></g>
+  <path d="M138 188 h34" stroke="#b9c9a6" stroke-width="3"/>
+  <path d="M138 40 h10 M138 78 h10 M138 116 h10 M138 154 h10" stroke="#b9c9a6" stroke-width="3"/>
+ </g>
+</svg>
