@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Schriimobox-Werkstatt
+GenericName=TonUINO-Werkstatt
+Comment=SD-Karte, Kartenaufkleber, Firmware und Platine der Schriimobox
+Exec=@EXEC@
+Icon=schriimobox-werkstatt
+Terminal=false
+Categories=Utility;AudioVideo;Electronics;
+Keywords=TonUINO;Schriimobox;SD-Karte;Firmware;
+StartupWMClass=schriimobox-werkstatt

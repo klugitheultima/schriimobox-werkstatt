@@ -1,0 +1,23 @@
+[
+ {"id":"teil1","titel":"Teil 1: Die Box bedienen","datei":"teil1.html","kinder":[
+  {"id":"uebersicht","titel":"Auf einen Blick","datei":"01-uebersicht.html"},
+  {"id":"hoeren","titel":"Hören, Lautstärke, Akku","datei":"02-hoeren.html"},
+  {"id":"anlernen","titel":"Neue Karte anlernen","datei":"03-anlernen.html"},
+  {"id":"adminmenue","titel":"Admin-Menü (Eltern-Menü)","datei":"04-adminmenue.html"},
+  {"id":"sonderkarten","titel":"Sonderkarten","datei":"05-sonderkarten.html"},
+  {"id":"kurzwahl","titel":"Kurzwahl-Tasten","datei":"06-kurzwahl.html"},
+  {"id":"sdregeln","titel":"Regeln für die SD-Karte","datei":"07-sdregeln.html"}
+ ]},
+ {"id":"teil2","titel":"Teil 2: Die Werkstatt benutzen","datei":"teil2.html","kinder":[
+  {"id":"w-start","titel":"Start und Projektordner","datei":"11-start.html"},
+  {"id":"w-sdkarte","titel":"Seite SD-Karte","datei":"12-sdkarte.html"},
+  {"id":"w-karten","titel":"Seite Karten und Aufkleber","datei":"13-karten.html"},
+  {"id":"w-firmware","titel":"Seite Firmware","datei":"14-firmware.html"},
+  {"id":"w-platine","titel":"Seite Platine","datei":"15-platine.html"},
+  {"id":"w-einstellungen","titel":"Seite Einstellungen","datei":"16-einstellungen.html"}
+ ]},
+ {"id":"teil3","titel":"Teil 3: Fehlerhilfe","datei":"teil3.html","kinder":[
+  {"id":"hilfe-box","titel":"Probleme mit der Box","datei":"21-hilfe-box.html"},
+  {"id":"hilfe-werkstatt","titel":"Probleme mit der Werkstatt","datei":"22-hilfe-werkstatt.html"}
+ ]}
+]
