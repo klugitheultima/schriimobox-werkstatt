@@ -224,3 +224,53 @@ def test_speichern_jetzt_und_atomar(app, projekt):
     assert not s._speicher_zeit.isActive()
     assert "Neu!" in kd.read_text(encoding="utf-8")
     assert not list(kd.parent.glob("*.tmp"))
+
+
+# ---------------------------------------------------------------- gedruckt/angelernt beim ersten Anlegen
+def test_erstes_anlegen_gilt_als_fertig(projekt):
+    plan = projekt / "sd-karte" / "werkzeug" / "plan.json"
+    b, neu = modell.bestand_fuer_plan(plan, None)
+    assert neu and all(k.gedruckt and k.angelernt for k in b.karten)
+    b2, _ = modell.bestand_fuer_plan(plan, None, fertig=False)
+    assert not any(k.gedruckt or k.angelernt for k in b2.karten)
+    assert not any(k.gedruckt for k in modell.vorschlaege(PLAN))
+
+
+def test_ergaenzen_neue_ungedruckt_bestehende_unveraendert(projekt):
+    plan = projekt / "sd-karte" / "werkzeug" / "plan.json"
+    b, _ = modell.bestand_fuer_plan(plan, None)            # alle fertig
+    b.karten[2].angelernt = False                          # Nutzer hat eine zurückgesetzt
+    vorher = [(k.id, k.gedruckt, k.angelernt) for k in b.karten]
+    plan2 = PLAN + [{"nr": 26, "serie": "Neu", "art": "album", "episoden": [
+        {"titel": "Neu", "von": 1, "bis": 5, "cover": None, "auf_karte": True}]}]
+    neu = modell.fehlende_vorschlaege(b, plan2, None)
+    assert len(neu) == 1 and not neu[0].gedruckt and not neu[0].angelernt
+    assert [(k.id, k.gedruckt, k.angelernt) for k in b.karten[:-1]] == vorher
+
+
+def test_seite_erstes_anlegen_und_mehrfach_markieren(app, projekt):
+    from PySide6.QtCore import QItemSelectionModel
+    from schriimobox_werkstatt.seiten import karten as karten_seite
+    kd = projekt / "sd-karte" / "werkzeug" / "karten.json"
+    s = karten_seite.Seite(None)                           # offscreen: ohne Rückfrage = fertig
+    assert all(k.gedruckt and k.angelernt for k in modell.laden(kd).karten)
+    assert s.auswahl == set()                              # nichts zum Drucken vorgewählt
+    kd.unlink()
+    s.laden(vorhandene_fertig=False)
+    assert not any(k.gedruckt for k in modell.laden(kd).karten)
+    # drei Zeilen markieren -> gedruckt, dann angelernt, dann Markierung entfernen
+    sm = s.tabelle.selectionModel()
+    s.tabelle.clearSelection()
+    for r in (1, 3, 5):
+        sm.select(s.tabelle.model().index(r, 0), QItemSelectionModel.Select | QItemSelectionModel.Rows)
+    ids = {k.id for k in s._markierte_karten()}
+    assert len(ids) == 3
+    s._markieren(gedruckt=True)
+    assert {k.id for k in s.bestand.karten if k.gedruckt} == ids
+    s._markieren(angelernt=True)
+    assert {k.id for k in s.bestand.karten if k.angelernt} == ids
+    s.speichern_jetzt()
+    assert sum(k.gedruckt for k in modell.laden(kd).karten) == 3
+    s._markieren(gedruckt=False, angelernt=False)
+    assert not any(k.gedruckt or k.angelernt for k in s.bestand.karten)
+    assert len(s.tabelle.actions()) == 3                   # Kontextmenü

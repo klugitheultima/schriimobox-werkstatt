@@ -261,8 +261,9 @@ def spezialkarten() -> list[Karte]:
     ]
 
 
-def vorschlaege(plan: list[dict], cover_ordner: Path | None = None) -> list[Karte]:
-    """Karten-Vorschläge: Spezialkarten + jede Folge mit auf_karte + jedes Album/Tauschordner."""
+def vorschlaege(plan: list[dict], cover_ordner: Path | None = None, fertig: bool = False) -> list[Karte]:
+    """Karten-Vorschläge: Spezialkarten + jede Folge mit auf_karte + jedes Album/Tauschordner.
+    fertig=True: alle als gedruckt und angelernt markieren (die Karten gibt es schon)."""
     karten = spezialkarten()
     for o in plan:
         nr, art, serie = int(o["nr"]), o.get("art", "serie"), o.get("serie", "")
@@ -299,11 +300,16 @@ def vorschlaege(plan: list[dict], cover_ordner: Path | None = None) -> list[Kart
             karten.append(k)
     for i, k in enumerate(karten, 1):
         k.id = f"k{i}"
+        k.gedruckt = k.angelernt = fertig
     return karten
 
 
-def bestand_fuer_plan(plan_pfad: Path | None, cover_ordner: Path | None) -> tuple[Kartenbestand, bool]:
-    """karten.json laden oder (beim ersten Mal) aus plan.json vorschlagen. 2. Wert: neu erzeugt?"""
+def bestand_fuer_plan(plan_pfad: Path | None, cover_ordner: Path | None,
+                      fertig: bool = True) -> tuple[Kartenbestand, bool]:
+    """karten.json laden oder (beim ersten Mal) aus plan.json vorschlagen. 2. Wert: neu erzeugt?
+
+    Beim ersten Mal gilt „auf_karte“ im Plan als „Karte existiert schon“: fertig=True markiert
+    die Vorschläge als gedruckt + angelernt."""
     kd = kartendatei(plan_pfad)
     if kd and kd.is_file():
         try:
@@ -313,7 +319,7 @@ def bestand_fuer_plan(plan_pfad: Path | None, cover_ordner: Path | None) -> tupl
     plan = []
     if plan_pfad and Path(plan_pfad).is_file():
         plan = json.loads(Path(plan_pfad).read_text(encoding="utf-8"))
-    return Kartenbestand(vorschlaege(plan, cover_ordner)), True
+    return Kartenbestand(vorschlaege(plan, cover_ordner, fertig=fertig)), True
 
 
 def fehlende_vorschlaege(bestand: Kartenbestand, plan: list[dict], cover_ordner: Path | None) -> list[Karte]:
@@ -321,7 +327,8 @@ def fehlende_vorschlaege(bestand: Kartenbestand, plan: list[dict], cover_ordner:
     def schluessel(k: Karte):
         return ("s", k.spezial) if k.spezial else (k.ordner, k.von if k.modus in MODI_EINE_DATEI | MODI_VON_BIS else 0)
     da = {schluessel(k) for k in bestand.karten}
-    neu = [k for k in vorschlaege(plan, cover_ordner) if schluessel(k) not in da]
+    # neue Karten sind noch nicht gedruckt/angelernt; vorhandene werden nicht angefasst
+    neu = [k for k in vorschlaege(plan, cover_ordner, fertig=False) if schluessel(k) not in da]
     for k in neu:
         k.id = bestand.neue_id()
         bestand.karten.append(k)

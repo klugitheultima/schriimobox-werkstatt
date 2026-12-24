@@ -6,11 +6,12 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QIODevice
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
-                               QFormLayout, QFrame, QGroupBox, QHBoxLayout, QLabel, QLineEdit, QPushButton,
-                               QScrollArea, QSpinBox, QSplitter, QTabWidget, QVBoxLayout, QWidget)
+                               QFormLayout, QFrame, QGroupBox, QHBoxLayout, QInputDialog, QLabel, QLineEdit,
+                               QMenu, QMessageBox, QPushButton, QScrollArea, QSpinBox, QSplitter, QTabWidget,
+                               QVBoxLayout, QWidget)
 
 from .. import config, werkzeuge
-from ..firmware import geraete, optionen, quelle
+from ..firmware import geraete, optionen, quelle, varianten
 from ..prozess import Lauf, Protokoll
 from ..stil import fehler, frage, titel
 
@@ -64,10 +65,12 @@ class Seite(QWidget):
         self._taetigkeit = ""
         self._nr = 0  # Nummer des aktuellen Ablaufs (gegen verspätete Timer)
         self._laedt = False
+        self.v: varianten.Variante | None = None   # aktive Variante
 
         haupt = QVBoxLayout(self)
         haupt.addWidget(titel("Firmware", "Hier entsteht das Programm für den Arduino Nano in der Box: "
                               "Quelle holen, einstellen, bauen und per USB aufspielen."))
+        haupt.addWidget(self._varianten_zeile())
         haupt.addWidget(self._nano_zeile())
 
         self.tabs = QTabWidget()
@@ -92,9 +95,8 @@ class Seite(QWidget):
         self.zeitgeber.timeout.connect(self._ports_auto)
         self._monitor_beim_verlassen = False   # Monitor lief beim Wegklicken -> beim Betreten wieder an
 
-        self._werte_laden()
+        self._varianten_fuellen()
         self.ports_aktualisieren()
-        self.quelle_aktualisieren()
         self.werkzeuge_aktualisieren()
         self._beschaeftigt(False)
 
@@ -198,6 +200,160 @@ class Seite(QWidget):
         if self.fo.get("port") != port:
             self.fo["port"] = port; self._speichern()
 
+    # ------------------------------------------------------------------ Varianten
+    def _varianten_zeile(self):
+        rahmen = QFrame(); rahmen.setProperty("rolle", "karte")
+        v = QVBoxLayout(rahmen)
+        h = QHBoxLayout()
+        h.addWidget(QLabel("<b>Variante:</b>"))
+        self.var_wahl = QComboBox(); self.var_wahl.setMinimumWidth(240)
+        self.var_wahl.activated.connect(self._variante_gewaehlt)
+        h.addWidget(self.var_wahl)
+        self.var_beschr = QLineEdit(); self.var_beschr.setPlaceholderText("Beschreibung (wofür ist diese Variante?)")
+        self.var_beschr.editingFinished.connect(self._beschreibung_geaendert)
+        h.addWidget(self.var_beschr, 1)
+        imp = QPushButton("Importieren …")
+        menue = QMenu(imp)
+        menue.addAction("Patch- oder ZIP-Datei …", self.variante_importieren_datei)
+        menue.addAction("Ordner mit variante.json …", self.variante_importieren_ordner)
+        imp.setMenu(menue)
+        imp.setToolTip("Neue Variante aus einer heruntergeladenen Patch-Datei, einem ZIP oder Ordner")
+        self.b_imp = imp
+        self.b_exp = _knopf("Exportieren …", self.variante_exportieren, tip="Als ZIP zum Weitergeben speichern")
+        self.b_dup = _knopf("Duplizieren …", self.variante_duplizieren)
+        self.b_umb = _knopf("Umbenennen …", self.variante_umbenennen)
+        self.b_del = _knopf("Löschen", self.variante_loeschen)
+        for b in (imp, self.b_exp, self.b_dup, self.b_umb, self.b_del):
+            h.addWidget(b)
+        v.addLayout(h)
+        self.var_info = _hinweis("")
+        v.addWidget(self.var_info)
+        return rahmen
+
+    def _varianten_fuellen(self, aktiv: str | None = None):
+        vs = varianten.alle()
+        aktiv = aktiv or varianten.aktive().kennung
+        self.var_wahl.blockSignals(True)
+        self.var_wahl.clear()
+        for x in vs:
+            self.var_wahl.addItem(x.name + ("  (eingebaut)" if x.eingebaut else ""), x.kennung)
+        i = self.var_wahl.findData(aktiv)
+        self.var_wahl.setCurrentIndex(max(i, 0))
+        self.var_wahl.blockSignals(False)
+        self._variante_laden(self.var_wahl.currentData())
+
+    def _variante_gewaehlt(self, *_):
+        k = self.var_wahl.currentData()
+        if self.v is not None and k == self.v.kennung:
+            return
+        self._variante_laden(k)
+        self._log(f"Variante „{self.v.name}“ gewählt.")
+
+    def _variante_laden(self, kennung):
+        self.v = next((x for x in varianten.alle() if x.kennung == kennung), None) or varianten.aktive()
+        varianten.aktivieren(self.v)
+        self.var_beschr.setText(self.v.beschreibung)
+        self.b_del.setEnabled(not self.v.eingebaut)
+        self.b_del.setToolTip("Eingebaute Varianten können nicht gelöscht werden." if self.v.eingebaut else "")
+        self.git_feld.setText(self.v.git_url)
+        self.commit_feld.setText(self.v.commit_oder_standard)
+        self._werte_setzen(self._anzeige_werte())
+        self.quelle_aktualisieren()
+
+    def _anzeige_werte(self) -> dict:
+        """Werte für das Formular: gespeicherte Werte der Variante; fehlende aus Quelle+Patch."""
+        v = self.v
+        if v.werte_vollstaendig():
+            return dict(v.werte)
+        basis = v.standard_werte()
+        if basis is None:
+            basis = dict(optionen.VORLAGE_TNG)
+            klon = quelle.klon_pfad(v.git_url)
+            try:
+                if quelle.ist_klon(klon):
+                    basis.update(quelle.werte_aus_quelle(klon, v.commit_oder_standard, v.patch_zum_bauen()))
+            except (quelle.QuellFehler, OSError) as e:
+                self._log(f"Hinweis: Einstellungen der Variante nicht aus dem Patch lesbar ({e}).")
+        basis.update(v.werte)
+        return basis
+
+    def _variante_speichern(self):
+        varianten.speichern(self.v)
+
+    def _beschreibung_geaendert(self):
+        if self.v and self.var_beschr.text() != self.v.beschreibung:
+            self.v.beschreibung = self.var_beschr.text().strip(); self._variante_speichern()
+
+    def variante_importieren_datei(self):
+        d, _ = QFileDialog.getOpenFileName(self, "Variante importieren", str(Path.home()),
+                                           "Varianten (*.patch *.diff *.zip);;Alle (*)")
+        if d:
+            self._importieren(Path(d))
+
+    def variante_importieren_ordner(self):
+        d = QFileDialog.getExistingDirectory(self, "Ordner mit variante.json wählen", str(Path.home()))
+        if d:
+            self._importieren(Path(d))
+
+    def _importieren(self, pfad: Path):
+        QGuiApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            erg = varianten.importieren(pfad)
+        except (varianten.VariantenFehler, quelle.QuellFehler, OSError) as e:
+            QGuiApplication.restoreOverrideCursor()
+            fehler(self, f"Import fehlgeschlagen:\n{e}"); return
+        QGuiApplication.restoreOverrideCursor()
+        self._log(f"== Variante „{erg.variante.name}“ importiert ==")
+        self._log(erg.meldung)
+        if erg.zustand == quelle.PASST_NICHT:
+            QMessageBox.warning(self, "Patch passt nicht",
+                                f"Die Variante „{erg.variante.name}“ wurde angelegt, aber ihr Patch passt nicht "
+                                f"zur eingestellten TonUINO-TNG-Version:\n\n{erg.meldung}\n\n"
+                                "Bauen klappt erst, wenn im Tab Quelle eine passende Version (Commit) "
+                                "gewählt ist – oder der Patch angepasst wird.")
+        else:
+            QMessageBox.information(self, "Variante importiert", f"„{erg.variante.name}“ ist angelegt.\n\n{erg.meldung}")
+        self._varianten_fuellen(erg.variante.kennung)
+
+    def variante_exportieren(self):
+        d, _ = QFileDialog.getSaveFileName(self, "Variante exportieren",
+                                           str(Path.home() / f"{varianten._ordnername(self.v.name)}.zip"), "ZIP (*.zip)")
+        if not d:
+            return
+        try:
+            z = varianten.exportieren(self.v, Path(d))
+        except OSError as e:
+            fehler(self, str(e)); return
+        self._status(f"Exportiert: {z}")
+        self._log(f"Variante „{self.v.name}“ exportiert nach {z}")
+
+    def variante_duplizieren(self):
+        name, ok = QInputDialog.getText(self, "Variante duplizieren", "Name der Kopie:",
+                                        text=varianten.freier_name(self.v.name + " Kopie"))
+        if ok and name.strip():
+            neu = varianten.duplizieren(self.v, name)
+            self._varianten_fuellen(neu.kennung)
+
+    def variante_umbenennen(self):
+        name, ok = QInputDialog.getText(self, "Variante umbenennen", "Neuer Name:", text=self.v.name)
+        if not ok or not name.strip():
+            return
+        try:
+            varianten.umbenennen(self.v, name)
+        except varianten.VariantenFehler as e:
+            fehler(self, str(e)); return
+        self._varianten_fuellen(self.v.kennung)
+
+    def variante_loeschen(self):
+        if self.v.eingebaut:
+            return
+        if not frage(self, "Variante löschen?", f"Die Variante „{self.v.name}“ mit ihrem Patch und ihren "
+                                                "Einstellungen wirklich löschen?"):
+            return
+        varianten.loeschen(self.v)
+        self.v = None
+        self._varianten_fuellen()
+
     # ------------------------------------------------------------------ Tab Quelle
     def _tab_quelle(self):
         w = QWidget(); v = QVBoxLayout(w)
@@ -206,13 +362,17 @@ class Seite(QWidget):
         self.klon_lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
         f.addRow("Ordner:", self.klon_lab)
         h = QHBoxLayout()
-        self.k_holen = _knopf("Herunterladen", self.klonen, "haupt", "Lädt TonUINO-TNG mit git aus dem Internet.")
+        self.k_holen = _knopf("Herunterladen", self.klonen, "haupt", "Lädt den Quelltext mit git aus dem Internet.")
         self.k_fetch = _knopf("Neueste Version holen", self.holen,
                               tip="Holt neue Versionen. Gebaut wird trotzdem der eingestellte Commit.")
         h.addWidget(self.k_holen); h.addWidget(self.k_fetch)
-        h.addWidget(_knopf("Anderen Ordner wählen …", self.klon_waehlen)); h.addStretch()
+        self.k_ordner = _knopf("Anderen Ordner wählen …", self.klon_waehlen)
+        h.addWidget(self.k_ordner); h.addStretch()
         f.addRow("", h)
-        self.commit_feld = QLineEdit(self.fo.get("commit", quelle.TNG_COMMIT)); self.commit_feld.setMaximumWidth(220)
+        self.git_feld = QLineEdit(); self.git_feld.setPlaceholderText(f"{quelle.TNG_URL} (offizielles TonUINO-TNG)")
+        self.git_feld.editingFinished.connect(self._git_geaendert)
+        f.addRow("Quelle (git):", self.git_feld)
+        self.commit_feld = QLineEdit(quelle.TNG_COMMIT); self.commit_feld.setMaximumWidth(220)
         self.commit_feld.editingFinished.connect(self._commit_geaendert)
         hc = QHBoxLayout(); hc.addWidget(self.commit_feld)
         hc.addWidget(_knopf("Erprobter Stand", lambda: (self.commit_feld.setText(quelle.TNG_COMMIT),
@@ -220,20 +380,21 @@ class Seite(QWidget):
         hc.addStretch()
         f.addRow("Version (Commit):", hc)
         self.commit_info = _hinweis(""); f.addRow("", self.commit_info)
+        f.addRow("", _hinweis("Quelle und Version gehören zur gewählten Variante."))
         v.addWidget(box)
 
-        box = QGroupBox("Projekt-Anpassungen (Patch)"); f = QFormLayout(box)
-        self.patch_an = QCheckBox("Projekt-Patch einspielen")
-        self.patch_an.setChecked(bool(self.fo.get("patch_nutzen", True)))
+        box = QGroupBox("Anpassungen der Variante (Patch)"); f = QFormLayout(box)
+        self.patch_an = QCheckBox("Patch einspielen")
         # Gespeichert wird nur, wenn der Nutzer selbst klickt (clicked, nicht toggled)
         self.patch_an.clicked.connect(self._patch_umgeschaltet)
-        self.patch_an.toggled.connect(lambda *_: self._feld_geaendert())
         f.addRow(self.patch_an)
         self.patch_lab = QLabel(); self.patch_lab.setWordWrap(True)
         self.patch_lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
         hp = QHBoxLayout(); hp.addWidget(self.patch_lab, 1)
-        hp.addWidget(_knopf("Datei wählen …", self.patch_waehlen))
-        hp.addWidget(_knopf("Standard", self.patch_standard, tip="Patch aus dem Firmware-Ordner des Projekts"))
+        self.p_waehlen = _knopf("Datei wählen …", self.patch_waehlen)
+        self.p_standard = _knopf("Projekt-Patch", self.patch_standard,
+                                 tip="Patch aus dem Firmware-Ordner des Projekts (firmware/schriimobox.patch)")
+        hp.addWidget(self.p_waehlen); hp.addWidget(self.p_standard)
         f.addRow("Datei:", hp)
         self.patch_info = _hinweis(""); f.addRow("", self.patch_info)
         v.addWidget(box)
@@ -243,15 +404,19 @@ class Seite(QWidget):
         return w
 
     def quelle_aktualisieren(self):
-        klon = quelle.klon_pfad()
+        if self.v is None:
+            return
+        klon = quelle.klon_pfad(self.v.git_url)
         da = quelle.ist_klon(klon)
         git = werkzeuge.finden("git")
+        offiziell = klon == quelle.klon_pfad()
         self.k_holen.setVisible(not da)
         self.k_fetch.setVisible(da)
-        self.k_holen.setEnabled(bool(git))
+        self.k_ordner.setVisible(offiziell)
+        self.k_holen.setEnabled(bool(git) and not self._aktiv)
         if da:
             self.klon_lab.setText(str(klon))
-            info = quelle.commit_info(klon, self.commit_feld.text().strip()) if git else None
+            info = quelle.commit_info(klon, self.v.commit_oder_standard) if git else None
             if info:
                 self.commit_info.setText(f"✔ {info}")
             else:
@@ -260,41 +425,72 @@ class Seite(QWidget):
         else:
             self.klon_lab.setText(f"{klon}  <i>(noch nicht heruntergeladen)</i>")
             self.commit_info.setText("" if git else "git fehlt. " + werkzeuge.HINWEISE["git"])
-        self._patch_vorgabe()
-        p = quelle.patch_pfad()
-        self.patch_lab.setText(str(p) if p else "<i>keine Patch-Datei gefunden</i>")
+        # Patch
+        p = self.v.patch_datei()
+        self.patch_an.setChecked(self.v.patch_aktiv())
+        self.patch_an.setEnabled(bool(p) or self.v.patch_aktiv())
+        tng = self.v.eingebaut == varianten.TNG
+        self.p_waehlen.setEnabled(not tng)
+        self.p_standard.setVisible(self.v.eingebaut == varianten.SCHRIIMOBOX)
+        if p:
+            herkunft = ("eigene Kopie in der Variante" if p == self.v.eigener_patch else
+                        "Projekt-Patch" if not self.v.patch_extern else "Verweis auf Datei")
+            self.patch_lab.setText(f"{p}  <i>({herkunft})</i>")
+        else:
+            self.patch_lab.setText("<i>unverändertes TonUINO-TNG</i>" if tng else
+                                   "<i>keine Patch-Datei</i>" + (" – im Projektordner „firmware/schriimobox.patch“ "
+                                                                  "ablegen (Einstellungen → Projektordner)"
+                                                                  if self.v.eingebaut == varianten.SCHRIIMOBOX else ""))
         txt = ""
         if p and not p.is_file():
             txt = "<span style='color:#c0392b'>Datei fehlt.</span>"
         elif p and da and git:
-            z = quelle.patch_zustand(klon, p)
-            if z == quelle.EINGESPIELT:
-                txt = ("Im heruntergeladenen Ordner ist der Patch schon eingespielt (so arbeitet flash.sh). "
-                       "Das stört nicht.")
-            elif z == quelle.EINSPIELBAR:
-                txt = "Patch passt zur Quelle."
+            z, meldung = varianten.pruefen(self.v, p, klon)
+            if z == quelle.PASST_NICHT:
+                txt = "<span style='color:#c0392b'>" + meldung.replace("\n", "<br>") + "</span>"
             else:
-                txt = ("Hinweis: Der Ordner hat eigene Änderungen; ob der Patch zum gewählten Commit passt, "
-                       "zeigt sich beim Bauen.")
+                txt = meldung
             n = len(quelle.patch_dateien(p))
             txt += f" Ändert {n} Datei{'en' if n != 1 else ''}."
         self.patch_info.setText(txt)
+        # Kurzinfo in der Variantenzeile
+        teile = [f"Quelle: {'TonUINO-TNG' if offiziell else self.v.git_url} {self.v.commit_oder_standard}",
+                 f"Patch: {'an' if self.v.patch_aktiv() else 'aus'}",
+                 f"Platine: {optionen.PLATINEN.get(self.platine.currentData(), ('?',))[0]}"]
+        self.var_info.setText(" · ".join(teile))
+        self._anzeige_aktualisieren()
+
+    def _git_geaendert(self):
+        url = self.git_feld.text().strip()
+        if url.rstrip("/").removesuffix(".git") == quelle.TNG_URL:
+            url = ""
+        if url != self.v.git_url:
+            self.v.git_url = url; self._variante_speichern(); self.quelle_aktualisieren()
 
     def _commit_geaendert(self):
-        c = self.commit_feld.text().strip() or quelle.TNG_COMMIT
-        self.fo["commit"] = c; self._speichern(); self.quelle_aktualisieren()
+        c = self.commit_feld.text().strip()
+        c = "" if c == quelle.TNG_COMMIT else c
+        if c != self.v.commit:
+            self.v.commit = c; self._variante_speichern()
+        self.quelle_aktualisieren()
 
     def _patch_umgeschaltet(self, an):
-        self.fo["patch_nutzen"] = bool(an); self._speichern()
+        self.v.patch_nutzen = bool(an); self._variante_speichern(); self.quelle_aktualisieren()
 
     def patch_waehlen(self):
-        start = str(quelle.patch_pfad() or Path.home())
+        start = str(self.v.patch_datei() or Path.home())
         d, _ = QFileDialog.getOpenFileName(self, "Patch-Datei wählen", start, "Patch (*.patch *.diff);;Alle (*)")
-        if d:
-            self.fo["patch_datei"] = d; self._speichern(); self.quelle_aktualisieren()
+        if not d:
+            return
+        # Eingebaute Schriimobox verweist auf die Datei (sie wird im Projekt weitergepflegt),
+        # eigene Varianten bekommen eine Kopie (damit sie sich weitergeben lassen).
+        varianten.patch_setzen(self.v, Path(d), kopieren=self.v.eingebaut != varianten.SCHRIIMOBOX)
+        self.v.patch_nutzen = True; self._variante_speichern()
+        self.quelle_aktualisieren()
 
     def patch_standard(self):
-        self.fo.pop("patch_datei", None); self._speichern(); self.quelle_aktualisieren()
+        varianten.patch_setzen(self.v, None, kopieren=False)
+        self.quelle_aktualisieren()
 
     def klon_waehlen(self):
         d = QFileDialog.getExistingDirectory(self, "Ordner mit TonUINO-TNG wählen", str(quelle.klon_pfad().parent))
@@ -306,19 +502,24 @@ class Seite(QWidget):
         self.fo["klon"] = d; self._speichern(); self.quelle_aktualisieren()
 
     def klonen(self):
-        ziel = config.daten_ordner() / "TonUINO-TNG"
+        ziel = quelle.klon_pfad(self.v.git_url)
+        if not quelle.ist_klon(ziel) and ziel == quelle.klon_pfad():
+            ziel = config.daten_ordner() / "TonUINO-TNG"
         if ziel.exists() and any(ziel.iterdir()):
             fehler(self, f"{ziel} ist nicht leer, aber kein gültiger Klon. Bitte den Ordner löschen.")
             return
         try:
-            befehle = quelle.klon_befehle(ziel, self.commit_feld.text().strip() or quelle.TNG_COMMIT)
+            befehle = quelle.klon_befehle(ziel, self.v.commit_oder_standard, self.v.git_url or None)
         except quelle.QuellFehler as e:
             fehler(self, str(e)); return
-        self._log(f"== TonUINO-TNG herunterladen nach {ziel} ==")
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        self._log(f"== Quelltext herunterladen nach {ziel} ==")
+        offiziell = not self.v.git_url
 
         def fertig(code):
             if code == 0:
-                self.fo["klon"] = str(ziel); self._speichern()
+                if offiziell:
+                    self.fo["klon"] = str(ziel); self._speichern()
                 self._log("Fertig heruntergeladen.")
             self.quelle_aktualisieren()
             self._weiter(code == 0)
@@ -326,7 +527,7 @@ class Seite(QWidget):
 
     def holen(self):
         try:
-            b = quelle.hole_befehl(quelle.klon_pfad())
+            b = quelle.hole_befehl(quelle.klon_pfad(self.v.git_url))
         except quelle.QuellFehler as e:
             fehler(self, str(e)); return
 
@@ -338,11 +539,10 @@ class Seite(QWidget):
     def _tab_einstellungen(self):
         aussen = QWidget(); av = QVBoxLayout(aussen); av.setContentsMargins(0, 0, 0, 0)
         oben = QHBoxLayout()
-        oben.addWidget(QLabel("Vorlage:"))
-        self.vorlage = QComboBox(); self.vorlage.addItems(list(optionen.VORLAGEN))
-        oben.addWidget(self.vorlage)
-        oben.addWidget(_knopf("Übernehmen", self.vorlage_uebernehmen))
+        oben.addWidget(_hinweis("Die Einstellungen gehören zur oben gewählten Variante und werden sofort gespeichert."))
         oben.addStretch()
+        oben.addWidget(_knopf("Zurücksetzen", self.werte_zuruecksetzen,
+                              tip="Einstellungen auf den Stand der Variante (bzw. ihres Patches) zurücksetzen"))
         self.b_diff = _knopf("Änderungen ansehen …", self.diff_zeigen,
                              tip="Zeigt, was gegenüber dem Original-TNG geändert wird.")
         oben.addWidget(self.b_diff)
@@ -436,6 +636,7 @@ class Seite(QWidget):
         return d
 
     def _werte_setzen(self, werte: dict):
+        """Formular füllen, ohne zu speichern."""
         self._laedt = True
         try:
             self._setze(self.platine, werte.get("platine", "TonUINO_Classic"))
@@ -445,30 +646,24 @@ class Seite(QWidget):
                     self._setze(w, werte[k])
         finally:
             self._laedt = False
-        self._feld_geaendert()
+        self._anzeige_aktualisieren()
 
-    def _werte_laden(self):
-        basis = dict(optionen.VORLAGE_SCHRIIMOBOX)
-        basis.update(self.fo.get("werte", {}))
-        self._patch_vorgabe()
-        self._werte_setzen(basis)
-
-    def _patch_vorgabe(self):
-        """Solange der Nutzer nicht selbst entschieden hat: Patch an, sobald einer gefunden wird."""
-        if "patch_nutzen" not in self.fo:
-            self.patch_an.blockSignals(True)
-            self.patch_an.setChecked(quelle.patch_pfad() is not None)
-            self.patch_an.blockSignals(False)
-
-    def vorlage_uebernehmen(self):
-        werte, patch = optionen.VORLAGEN[self.vorlage.currentText()]
-        self._werte_setzen(werte)
-        self.patch_an.setChecked(patch)
-        self._patch_umgeschaltet(patch)     # Vorlage wählen ist eine Entscheidung des Nutzers
-        self._log(f"Vorlage „{self.vorlage.currentText()}“ übernommen (Patch {'an' if patch else 'aus'}).")
+    def werte_zuruecksetzen(self):
+        std = self.v.standard_werte()
+        self.v.werte = std if std is not None else {}
+        self._variante_speichern()
+        self._werte_setzen(self._anzeige_werte())
+        self._log(f"Einstellungen der Variante „{self.v.name}“ zurückgesetzt.")
 
     def _feld_geaendert(self, *_):
-        if self._laedt:
+        if self._laedt or self.v is None:
+            return
+        self.v.werte = self.werte()
+        self._variante_speichern()
+        self._anzeige_aktualisieren()
+
+    def _anzeige_aktualisieren(self):
+        if self.v is None:
             return
         w = self.werte()
         plat = w["platine"]
@@ -491,37 +686,35 @@ class Seite(QWidget):
         warn = optionen.pruefen(w)
         if self._patch_aus_aber_da():
             warn.append(self.PATCH_AUS_WARNUNG)
-        if self.patch_an.isChecked() and plat != "TonUINO_Classic":
-            warn.append("Der Projekt-Patch ist für TonUINO_Classic – bei anderer Platine im Tab Quelle abschalten.")
+        if self.v.eingebaut == varianten.SCHRIIMOBOX and self.v.patch_aktiv() and plat != "TonUINO_Classic":
+            warn.append("Der Schriimobox-Patch ist für TonUINO_Classic – für andere Platinen eine eigene Variante "
+                        "(z. B. „TNG Standard“ duplizieren) verwenden.")
         self.warn_lab.setText("\n".join("⚠ " + x for x in warn))
         self.warn_lab.setVisible(bool(warn))
-        self.fo["werte"] = w; self._speichern()
 
     # ------------------------------------------------------------------ Arbeitskopie / Diff
-    PATCH_AUS_WARNUNG = ("Patch vorhanden, aber abgeschaltet – gebaut wird OHNE die Schriimobox-Anpassungen "
+    PATCH_AUS_WARNUNG = ("Patch vorhanden, aber abgeschaltet – gebaut wird OHNE die Anpassungen dieser Variante "
                          "(Tab Quelle).")
 
     def _patch_aus_aber_da(self) -> bool:
-        p = quelle.patch_pfad()
-        return not self.patch_an.isChecked() and p is not None and p.is_file()
+        p = self.v.patch_datei() if self.v else None
+        return self.v is not None and not self.v.patch_aktiv() and p is not None and p.is_file()
 
     def _vorbereiten(self) -> quelle.Vorbereitung:
         if self._patch_aus_aber_da():
             self._log("WARNUNG: " + self.PATCH_AUS_WARNUNG)
             self._status(self.PATCH_AUS_WARNUNG)
-        patch = quelle.patch_pfad() if self.patch_an.isChecked() else None
-        if self.patch_an.isChecked() and not patch:
-            raise quelle.QuellFehler("Patch ist eingeschaltet, aber keine Patch-Datei gefunden (Tab Quelle).")
+        patch = self.v.patch_zum_bauen()
         QGuiApplication.setOverrideCursor(Qt.WaitCursor)
         try:
-            v = quelle.arbeitskopie_bereiten(quelle.klon_pfad(), self.commit_feld.text().strip() or quelle.TNG_COMMIT,
+            v = quelle.arbeitskopie_bereiten(quelle.klon_pfad(self.v.git_url), self.v.commit_oder_standard,
                                              self.werte(), patch)
         finally:
             QGuiApplication.restoreOverrideCursor()
-        self._log(f"Arbeitskopie bereit: {v.ordner}")
+        self._log(f"Arbeitskopie für Variante „{self.v.name}“ bereit: {v.ordner}")
         if patch:
             self._log(f"  Patch {patch.name}: " + ("eingespielt" if v.patch == quelle.EINSPIELBAR else "war schon drin"))
-        self._log("  geänderte Einstellungen: " + (", ".join(v.geaendert) if v.geaendert else "keine (wie Vorlage)"))
+        self._log("  geänderte Einstellungen: " + (", ".join(v.geaendert) if v.geaendert else "keine"))
         for w in v.warnungen:
             self._log("  WARNUNG: " + w)
         return v
@@ -627,9 +820,10 @@ class Seite(QWidget):
     # ------------------------------------------------------------------ Abläufe
     def _beschaeftigt(self, ja: bool):
         for b in (self.b_bauen, self.b_alles, self.b_hex, self.b_eeprom, self.k_holen, self.k_fetch, self.pio_knopf,
-                  self.b_diff):
+                  self.b_diff, self.var_wahl, self.b_imp, self.b_umb, self.b_dup):
             b.setEnabled(not ja)
         self.b_abbr.setEnabled(ja)
+        self.b_del.setEnabled(not ja and self.v is not None and not self.v.eingebaut)
         if not ja:
             self.pio_knopf.setEnabled(bool(geraete.pipx_befehl()))
             self.k_holen.setEnabled(bool(werkzeuge.finden("git")))

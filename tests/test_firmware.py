@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from schriimobox_werkstatt import config
-from schriimobox_werkstatt.firmware import geraete, optionen, quelle
+from schriimobox_werkstatt.firmware import geraete, optionen, quelle, varianten
 
 # Optional: SCHRIIMOBOX_TEST_FIRMWARE = Ordner mit TonUINO-TNG/ (Klon) und schriimobox.patch
 _FW = Path(os.environ.get("SCHRIIMOBOX_TEST_FIRMWARE", "/nicht/vorhanden"))
@@ -335,13 +335,19 @@ def test_seite_im_hauptfenster(qapp, monkeypatch):
     assert isinstance(s, firmware.Seite), getattr(s, "TITEL", s)
     f.gehe_zu("firmware"); qapp.processEvents()
     assert s.port_wahl.currentData() == "/dev/ttyFAKE0"
-    # Vorlagen umschalten speichert in der Konfiguration
-    s.vorlage.setCurrentText("TNG Standard"); s.vorlage_uebernehmen()
-    assert s.werte()["HPJACKDETECT"] is False and not s.patch_an.isChecked()
-    assert config.aktuell().firmware_optionen["werte"]["STANDBY"] == 0
-    s.vorlage.setCurrentText("Schriimobox (wie Patch)"); s.vorlage_uebernehmen()
+    # Eingebaute Varianten, Schriimobox zuerst
+    namen = [s.var_wahl.itemData(i) for i in range(s.var_wahl.count())]
+    assert namen == ["Schriimobox", "TNG-Standard"] and s.v.eingebaut == varianten.SCHRIIMOBOX
     assert s.werte() == {k: optionen.VORLAGE_SCHRIIMOBOX[k] for k in s.werte()}
-    assert s.patch_an.isChecked()
+    assert not s.b_del.isEnabled()                       # eingebaut -> nicht löschbar
+    # Variante wechseln -> Formular zeigt deren Werte, Änderungen gehören zur Variante
+    s.var_wahl.setCurrentIndex(1); s._variante_gewaehlt()
+    assert s.v.eingebaut == varianten.TNG and s.werte()["HPJACKDETECT"] is False
+    s._felder["LAUT_MAX"].setValue(20)
+    assert varianten.laden(s.v.ordner).werte["LAUT_MAX"] == 20
+    s.var_wahl.setCurrentIndex(0); s._variante_gewaehlt()
+    assert s.werte()["LAUT_MAX"] == 25
+    assert config.aktuell().firmware_optionen["variante"] == "Schriimobox"
     # Port-Abfrage läuft nur, solange die Seite angezeigt wird
     assert s.zeitgeber.isActive()
     f.gehe_zu("einstellungen"); qapp.processEvents()
@@ -353,6 +359,7 @@ def test_seite_im_hauptfenster(qapp, monkeypatch):
     # abhängige Felder werden gesperrt
     s._felder["BAT_VOLTAGE_MEASUREMENT"].setChecked(False)
     assert not s._felder["BAT_LOW"].isEnabled()
+    s.abbrechen_fuer_ende()
     f.close()
 
 
@@ -390,14 +397,14 @@ def _seite(qapp, monkeypatch, projekt=None):
 def test_patch_aus_wird_nicht_ungefragt_gespeichert(qapp, monkeypatch, tmp_path):
     proj = tmp_path / "proj"; (proj / "firmware").mkdir(parents=True)
     s = _seite(qapp, monkeypatch, proj)          # erster Start: noch kein Patch da
-    assert not s.patch_an.isChecked()
-    assert "patch_nutzen" not in config.aktuell().firmware_optionen
+    assert s.v.eingebaut == varianten.SCHRIIMOBOX and not s.patch_an.isChecked()
+    assert varianten.laden(s.v.ordner).patch_nutzen is None      # nichts entschieden, nichts gespeichert
     (proj / "firmware/schriimobox.patch").write_text("x")
     s.betreten()                                  # Patch taucht auf -> automatisch an
     assert s.patch_an.isChecked()
-    assert "patch_nutzen" not in config.aktuell().firmware_optionen
+    assert varianten.laden(s.v.ordner).patch_nutzen is None
     s.patch_an.click()                            # Nutzer schaltet bewusst ab -> wird gespeichert + Warnung
-    assert config.aktuell().firmware_optionen["patch_nutzen"] is False
+    assert varianten.laden(s.v.ordner).patch_nutzen is False
     assert s.PATCH_AUS_WARNUNG in s.warn_lab.text()
     s.betreten()
     assert not s.patch_an.isChecked()
@@ -442,3 +449,161 @@ def test_beschaeftigt_und_ende(qapp, monkeypatch):
     s.abbrechen_fuer_ende()
     assert s.beschaeftigt() == "" and s.b_diff.isEnabled()
     assert not s.zeitgeber.isActive() and not s.monitor_laeuft() and not s._monitor_beim_verlassen
+
+
+
+# --------------------------------------------------------------------------
+# Varianten
+# --------------------------------------------------------------------------
+def _mini_patch(tmp_path, alt="//#define HPJACKDETECT\n", neu="#define HPJACKDETECT\n", name="mein.patch"):
+    p = tmp_path / name
+    p.write_text("diff --git a/src/constants.hpp b/src/constants.hpp\n" + "".join(difflib.unified_diff(
+        ("zeile\n" + alt).splitlines(True), ("zeile\n" + neu).splitlines(True),
+        "a/src/constants.hpp", "b/src/constants.hpp")))
+    return p
+
+
+def test_eingebaute_varianten_und_migration(tmp_path):
+    fo = config.aktuell().firmware_optionen
+    fo.update(werte={"LAUT_MAX": 21, "platine": "TonUINO_Classic", "unsinn": 1}, patch_nutzen=False,
+              patch_datei=str(tmp_path / "alt.patch"), commit="abc1234")
+    vs = varianten.alle()
+    assert [v.eingebaut for v in vs] == [varianten.SCHRIIMOBOX, varianten.TNG]
+    sb = vs[0]
+    assert sb.werte["LAUT_MAX"] == 21 and sb.werte["HPJACKDETECT"] is True and "unsinn" not in sb.werte
+    assert sb.patch_nutzen is False and sb.patch_extern == str(tmp_path / "alt.patch") and sb.commit == "abc1234"
+    assert fo["varianten_migriert"] and fo["variante"] == sb.kennung
+    assert fo["werte"]["LAUT_MAX"] == 21                   # alte Einträge bleiben erhalten
+    assert vs[1].werte == optionen.VORLAGE_TNG and vs[1].patch_nutzen is False
+    # zweiter Start: nichts doppelt, Migration nicht nochmal
+    fo["werte"] = {"LAUT_MAX": 5}
+    assert len(varianten.alle()) == 2 and varianten.alle()[0].werte["LAUT_MAX"] == 21
+    with pytest.raises(varianten.VariantenFehler):
+        varianten.loeschen(sb)
+
+
+def test_schriimobox_nutzt_projekt_patch(tmp_path):
+    (tmp_path / "proj/firmware").mkdir(parents=True)
+    config.aktuell().projekt = str(tmp_path / "proj")
+    sb = varianten.alle()[0]
+    assert sb.patch_datei() is None and not sb.patch_aktiv() and sb.patch_zum_bauen() is None
+    (tmp_path / "proj/firmware/schriimobox.patch").write_text("x")
+    assert sb.patch_datei() == tmp_path / "proj/firmware/schriimobox.patch" and sb.patch_aktiv()
+    sb.patch_nutzen = True
+    (tmp_path / "proj/firmware/schriimobox.patch").unlink()
+    with pytest.raises(quelle.QuellFehler, match="keine"):
+        sb.patch_zum_bauen()
+
+
+def test_import_patch_export_rundreise(tmp_path):
+    p = _mini_patch(tmp_path)
+    erg = varianten.importieren(p)                        # kein Klon -> nicht prüfbar, aber angelegt
+    v = erg.variante
+    assert v.name == "mein" and v.eigener_patch and v.patch_aktiv() and erg.zustand == ""
+    assert "Nicht prüfbar" in erg.meldung or "nicht heruntergeladen" in erg.meldung
+    v.beschreibung = "Für Omas Box"; v.werte = {"platine": "TonUINO_Every", "tasten": "5", "LAUT_MAX": 18}
+    v.commit = "1234567"; varianten.speichern(v)
+    z = varianten.exportieren(v, tmp_path / "export")
+    assert z.suffix == ".zip"
+    import zipfile
+    with zipfile.ZipFile(z) as zz:
+        assert sorted(zz.namelist()) == ["variante.json", "variante.patch"]
+    # Rundreise: gleicher Name -> „(2)“
+    zurueck = varianten.importieren(z).variante
+    assert zurueck.name == "mein (2)" and zurueck.beschreibung == "Für Omas Box"
+    assert zurueck.werte == v.werte and zurueck.commit == "1234567" and not zurueck.eingebaut
+    assert zurueck.eigener_patch.read_text() == p.read_text()
+    # Ordner mit variante.json
+    ordner = tmp_path / "ordner"; ordner.mkdir()
+    import zipfile as zf
+    with zf.ZipFile(z) as zz:
+        zz.extractall(ordner)
+    o = varianten.importieren(ordner, name="Aus Ordner").variante
+    assert o.name == "Aus Ordner" and o.eigener_patch and o.werte["LAUT_MAX"] == 18
+
+
+def test_import_fehler(tmp_path):
+    kaputt = tmp_path / "kaputt.zip"; kaputt.write_text("kein zip")
+    with pytest.raises(varianten.VariantenFehler, match="ZIP"):
+        varianten.importieren(kaputt)
+    kein = tmp_path / "kein.patch"; kein.write_text("Hallo Welt\n")
+    with pytest.raises(varianten.VariantenFehler, match="Patch"):
+        varianten.importieren(kein)
+    leer = tmp_path / "leer"; leer.mkdir()
+    with pytest.raises(varianten.VariantenFehler):
+        varianten.importieren(leer)
+    with pytest.raises(varianten.VariantenFehler):
+        varianten.importieren(tmp_path / "x.txt")
+    # ZIP mit Pfaden außerhalb wird entschärft: nur Dateinamen
+    import zipfile
+    boese = tmp_path / "boese.zip"
+    with zipfile.ZipFile(boese, "w") as z:
+        z.writestr("../../variante.json", '{"name": "Böse", "patch": "../../etc/x.patch"}')
+        z.writestr("../evil.sh", "rm -rf /")
+    v = varianten.importieren(boese).variante
+    assert v.name == "Böse" and v.eigener_patch is None
+    assert not (tmp_path.parent / "evil.sh").exists()
+
+
+def test_duplizieren_umbenennen_loeschen():
+    sb = varianten.alle()[0]
+    kopie = varianten.duplizieren(sb, "Meine Box")
+    assert kopie.name == "Meine Box" and not kopie.eingebaut and kopie.werte == sb.werte
+    varianten.aktivieren(kopie)
+    varianten.umbenennen(kopie, "Meine Box")
+    assert kopie.ordner.name == "Meine-Box" and varianten.aktive().name == "Meine Box"
+    with pytest.raises(varianten.VariantenFehler):
+        varianten.umbenennen(kopie, "Schriimobox")
+    varianten.loeschen(kopie)
+    assert [v.name for v in varianten.alle()] == ["Schriimobox", "TNG Standard"]
+    assert varianten.aktive().eingebaut == varianten.SCHRIIMOBOX
+
+
+@pytest.mark.skipif(not HAT_KLON, reason="kein TonUINO-TNG-Klon")
+def test_import_prueft_patch_mit_git_apply_check(tmp_path):
+    gut = _mini_patch(tmp_path, "//#define HPJACKDETECT\n", "#define HPJACKDETECT // Test\n", "gut.patch")
+    # Kontextzeile an den echten Text anpassen: direkt aus constants.hpp erzeugen
+    t = subprocess.run(["git", "-C", str(KLON), "show", f"{quelle.TNG_COMMIT}:src/constants.hpp"],
+                       capture_output=True, text=True).stdout
+    neu = t.replace("//#define HPJACKDETECT\n", "#define HPJACKDETECT // Test\n", 1)
+    gut.write_text("diff --git a/src/constants.hpp b/src/constants.hpp\n" + "".join(difflib.unified_diff(
+        t.splitlines(True), neu.splitlines(True), "a/src/constants.hpp", "b/src/constants.hpp")))
+    erg = varianten.importieren(gut, klon=KLON)
+    assert erg.zustand == quelle.EINSPIELBAR and "passt zu" in erg.meldung
+    # Formularwerte einer importierten Variante kommen aus Quelle + Patch
+    assert quelle.werte_aus_quelle(KLON, quelle.TNG_COMMIT, gut)["HPJACKDETECT"] is True
+    schlecht = _mini_patch(tmp_path, "gibt es nicht\n", "auch nicht\n", "schlecht.patch")
+    erg = varianten.importieren(schlecht, klon=KLON)
+    assert erg.zustand == quelle.PASST_NICHT and "passt NICHT" in erg.meldung
+    assert "error" in erg.meldung.lower() or "fehler" in erg.meldung.lower()
+    assert erg.variante.eigener_patch                      # trotzdem angelegt, damit man es anpassen kann
+
+
+@pytest.mark.skipif(not (HAT_KLON and PATCH), reason="Klon oder Patch fehlt")
+def test_schriimobox_variante_baut_wie_patch(tmp_path):
+    proj = tmp_path / "proj"; (proj / "firmware").mkdir(parents=True)
+    shutil.copy(PATCH, proj / "firmware/schriimobox.patch")
+    config.aktuell().projekt = str(proj)
+    sb = varianten.alle()[0]
+    v = quelle.arbeitskopie_bereiten(KLON, sb.commit_oder_standard, sb.werte, sb.patch_zum_bauen(),
+                                     tmp_path / "a", tmp_path / "o")
+    assert v.patch == quelle.EINSPIELBAR and v.geaendert == []
+    z = varianten.exportieren(sb, tmp_path / "sb.zip")
+    neu = varianten.importieren(z, klon=KLON)
+    assert neu.zustand == quelle.EINSPIELBAR and neu.variante.werte == sb.werte
+
+
+def test_seite_import_export(qapp, monkeypatch, tmp_path):
+    s = _seite(qapp, monkeypatch)
+    from schriimobox_werkstatt.seiten import firmware
+    monkeypatch.setattr(firmware.QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(firmware.QMessageBox, "warning", lambda *a, **k: None)
+    s._importieren(_mini_patch(tmp_path))
+    assert s.v.name == "mein" and s.b_del.isEnabled() and s.patch_an.isChecked()
+    assert config.aktuell().firmware_optionen["variante"] == s.v.kennung
+    monkeypatch.setattr(firmware.QFileDialog, "getSaveFileName", lambda *a, **k: (str(tmp_path / "x.zip"), ""))
+    s.variante_exportieren()
+    assert (tmp_path / "x.zip").is_file()
+    monkeypatch.setattr(firmware, "frage", lambda *a: True)
+    s.variante_loeschen()
+    assert s.v.eingebaut and s.var_wahl.count() == 2

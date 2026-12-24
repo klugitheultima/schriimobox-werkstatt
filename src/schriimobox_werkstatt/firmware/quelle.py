@@ -75,8 +75,16 @@ def klon_vorschlaege() -> list[Path]:
     return v
 
 
-def klon_pfad() -> Path:
-    """Vorhandenen Klon nehmen, sonst Zielort für einen neuen."""
+def _kurz(text: str) -> str:
+    import re
+    return re.sub(r"[^\w.-]+", "-", text).strip("-.")[:60] or "quelle"
+
+
+def klon_pfad(url: str | None = None) -> Path:
+    """Vorhandenen Klon nehmen, sonst Zielort für einen neuen.
+    Andere git-Quellen (Varianten aus anderen Projekten) bekommen einen eigenen Ordner."""
+    if url and url.rstrip("/").removesuffix(".git") != TNG_URL:
+        return config.daten_ordner() / "quellen" / _kurz(url.rstrip("/").removesuffix(".git").split("://")[-1])
     for p in klon_vorschlaege():
         if ist_klon(p):
             return p
@@ -106,9 +114,9 @@ def original_ordner() -> Path:
     return bau_ordner() / "original"
 
 
-def klon_befehle(ziel: Path, commit: str) -> list[list[str]]:
+def klon_befehle(ziel: Path, commit: str, url: str | None = None) -> list[list[str]]:
     g = _git()
-    return [[g, "clone", TNG_URL, str(ziel)], [g, "-C", str(ziel), "checkout", "--quiet", commit]]
+    return [[g, "clone", url or TNG_URL, str(ziel)], [g, "-C", str(ziel), "checkout", "--quiet", commit]]
 
 
 def hole_befehl(klon: Path) -> list[str]:
@@ -226,6 +234,36 @@ def arbeitskopie_bereiten(klon: Path, commit: str, werte: dict, patch: Path | No
     if patch and werte.get("platine", "TonUINO_Classic") != "TonUINO_Classic":
         warn.append("Der Projekt-Patch ist für TonUINO_Classic gemacht – mit anderer Platine abschalten.")
     return Vorbereitung(ziel, env, pz, geaendert, warn)
+
+
+def patch_pruefen(klon: Path, commit: str, patch: Path) -> tuple[str, str]:
+    """Prüft einen Patch mit `git apply --check` gegen den unveränderten Commit.
+    Gibt (Zustand, Erklärung) zurück; die Erklärung enthält bei Fehlern die git-Meldung."""
+    import tempfile
+    if not ist_klon(Path(klon)):
+        return "", "Nicht prüfbar: TonUINO-TNG ist noch nicht heruntergeladen (Tab Quelle)."
+    with tempfile.TemporaryDirectory(prefix="sbw-patch-") as tmp:
+        ziel = Path(tmp) / "tng"
+        _auspacken(Path(klon), commit, ziel, behalten=())
+        z = patch_zustand(ziel, patch)
+        if z == EINSPIELBAR:
+            return z, f"Patch passt zu TonUINO-TNG {commit}."
+        if z == EINGESPIELT:
+            return z, f"Diese Änderungen sind in TonUINO-TNG {commit} schon enthalten."
+        r = _lauf([_git(), "apply", "--check", str(Path(patch).resolve())], cwd=ziel, env=_env_ohne_elternrepo(ziel))
+        meldung = r.stderr.decode("utf-8", "replace").strip()
+        return z, f"Patch passt NICHT zu TonUINO-TNG {commit}.\n{meldung}"
+
+
+def werte_aus_quelle(klon: Path, commit: str, patch: Path | None) -> dict:
+    """Optionswerte, die sich aus Commit + Patch ergeben (ohne eigene Änderungen)."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="sbw-werte-") as tmp:
+        ziel = Path(tmp) / "tng"
+        _auspacken(Path(klon), commit, ziel, behalten=())
+        if patch:
+            patch_einspielen(ziel, patch)
+        return optionen.lesen(ziel)
 
 
 def unterschiede(original: Path | None = None, arbeit: Path | None = None) -> str:

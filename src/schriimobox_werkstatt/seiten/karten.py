@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QColor, QIcon, QImageReader, QPixmap
+from PySide6.QtGui import QAction, QColor, QIcon, QImageReader, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QColorDialog, QComboBox, QDialog,
                                QDialogButtonBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout,
                                QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
@@ -170,7 +170,8 @@ class Seite(QWidget):
         self.tabelle = QTableWidget(0, 7)
         self.tabelle.setHorizontalHeaderLabels(["Drucken", "Ordner", "Modus", "Datei", "Karte", "Gedruckt", "Angelernt"])
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.tabelle.setSelectionMode(QAbstractItemView.SingleSelection)
+        self.tabelle.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.tabelle.setContextMenuPolicy(Qt.ActionsContextMenu)
         self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.tabelle.verticalHeader().setVisible(False)
         kopf = self.tabelle.horizontalHeader()
@@ -180,6 +181,20 @@ class Seite(QWidget):
         self.tabelle.itemSelectionChanged.connect(self._auswahl_geaendert)
         self.tabelle.itemChanged.connect(self._haken_geaendert)
         l.addWidget(self.tabelle, 1)
+
+        km = QHBoxLayout()
+        km.addWidget(QLabel("Ausgewählte Zeilen:"))
+        for text, fn, tipp in [
+            ("Als gedruckt markieren", lambda: self._markieren(gedruckt=True), "Aufkleber ist gedruckt"),
+            ("Als angelernt markieren", lambda: self._markieren(angelernt=True), "Karte ist angelernt"),
+            ("Markierung entfernen", lambda: self._markieren(gedruckt=False, angelernt=False),
+             "Gedruckt und angelernt wieder wegnehmen"),
+        ]:
+            b = QPushButton(text); b.setToolTip(tipp + " (für alle markierten Zeilen; Strg/Umschalt = mehrere)")
+            b.clicked.connect(fn); km.addWidget(b)
+            a = QAction(text, self.tabelle); a.triggered.connect(fn); self.tabelle.addAction(a)
+        km.addStretch()
+        l.addLayout(km)
 
         k1 = QHBoxLayout()
         for text, fn, tipp in [
@@ -385,7 +400,10 @@ class Seite(QWidget):
             self.l_widmung_text.setText(self._widmung_hinweis())
             self._vorschau_zeit.start()
 
-    def laden(self):
+    def laden(self, vorhandene_fertig: bool | None = None):
+        """Karten laden. Gibt es noch keine karten.json, werden Vorschläge aus plan.json erzeugt.
+        vorhandene_fertig: Gibt es diese Karten schon (gedruckt + angelernt)? None = nachfragen
+        (ohne Bildschirm, z. B. in Tests: ja, weil „auf_karte“ im Plan „Karte existiert“ bedeutet)."""
         self.speichern_jetzt()          # Ausstehendes noch in die bisherige Datei
         e = config.aktuell()
         self.plan_pfad, self.cover_ordner = e.pfad_kartenplan, e.pfad_cover
@@ -413,6 +431,10 @@ class Seite(QWidget):
                 self.hinweis.setText(f"Kartenplan konnte nicht gelesen werden: {ex}")
             else:
                 if neu and self.bestand.karten:
+                    if vorhandene_fertig is None:
+                        vorhandene_fertig = self._frage_vorhanden(len(self.bestand.karten))
+                    for k in self.bestand.karten:
+                        k.gedruckt = k.angelernt = bool(vorhandene_fertig)
                     self._speichern()
                     self.hinweis.setText(f"{len(self.bestand.karten)} Karten aus dem Kartenplan vorgeschlagen und "
                                          f"gespeichert in {self.datei}.")
@@ -430,6 +452,35 @@ class Seite(QWidget):
             self._karte_ins_formular(None)
         self._vorschau_zeit.start()
 
+    def _frage_vorhanden(self, n: int) -> bool:
+        from PySide6.QtGui import QGuiApplication
+        if QGuiApplication.platformName() in ("offscreen", "minimal"):
+            return True
+        return frage(self, "Karten schon vorhanden?",
+                     f"Aus dem Kartenplan wurden {n} Karten übernommen.\n\n"
+                     "Gibt es diese Karten schon (Aufkleber gedruckt und Karte angelernt)?\n\n"
+                     "Ja = alle als fertig markieren\nNein = alle als noch zu machen markieren")
+
+    def _markierte_karten(self) -> list[Karte]:
+        zeilen = sorted({i.row() for i in self.tabelle.selectionModel().selectedRows()})
+        return [k for k in (self._karte_in_zeile(r) for r in zeilen) if k is not None]
+
+    def _markieren(self, gedruckt: bool | None = None, angelernt: bool | None = None):
+        karten = self._markierte_karten()
+        if not karten:
+            fehler(self, "Bitte zuerst eine oder mehrere Zeilen in der Tabelle anklicken "
+                         "(mit Strg oder Umschalt mehrere)."); return
+        for k in karten:
+            if gedruckt is not None:
+                k.gedruckt = gedruckt
+            if angelernt is not None:
+                k.angelernt = angelernt
+            self._zeile_erneuern(k)
+        if self.aktuell in karten:
+            self._karte_ins_formular(self.aktuell)
+        self._geaendert()
+        self._status(f"{len(karten)} Karten geändert.")
+
     def _sperren(self, an: bool):
         self.gesperrt = an
         self.b_neu_anfangen.setVisible(an)
@@ -445,7 +496,11 @@ class Seite(QWidget):
                 plan = json.loads(Path(self.plan_pfad).read_text(encoding="utf-8"))
         except (OSError, ValueError) as ex:
             fehler(self, f"Kartenplan konnte nicht gelesen werden:\n{ex}")
-        self.bestand = modell.Kartenbestand(modell.vorschlaege(plan, self.cover_ordner))
+        karten = modell.vorschlaege(plan, self.cover_ordner)
+        fertig = self._frage_vorhanden(len(karten))
+        for k in karten:
+            k.gedruckt = k.angelernt = fertig
+        self.bestand = modell.Kartenbestand(karten)
         self._sperren(False)
         self._speichern()
         self.hinweis.setText(f"{len(self.bestand.karten)} Karten neu vorgeschlagen und gespeichert in {self.datei}.")
@@ -569,8 +624,11 @@ class Seite(QWidget):
         self._tabelle_fuellen(); self._vorschau_zeit.start()
 
     def _auswahl_geaendert(self):
+        r = self.tabelle.currentRow()
         zeilen = self.tabelle.selectionModel().selectedRows()
-        k = self._karte_in_zeile(zeilen[0].row()) if zeilen else None
+        if zeilen and r not in {z.row() for z in zeilen}:
+            r = zeilen[0].row()
+        k = self._karte_in_zeile(r) if zeilen else None
         if k is not None:
             self._karte_ins_formular(k)
 

@@ -24,7 +24,7 @@ class OptionFehler(Exception):
 # Platine + Tasten -> PlatformIO-Umgebung (die Umgebung setzt -D TonUINO_xxx)
 # --------------------------------------------------------------------------
 PLATINEN = {  # Wert -> (Anzeige, Präfix der pio-Umgebung)
-    "TonUINO_Classic":    ("TonUINO Classic (Arduino Nano) – Schriimobox", "TonUINO_Classic"),
+    "TonUINO_Classic":    ("TonUINO Classic (Arduino Nano)", "TonUINO_Classic"),
     "TonUINO_Every":      ("Arduino Nano Every", "TonUINO_Every"),
     "TonUINO_Every_4808": ("Arduino Nano Every (ATmega4808)", "TonUINO_Every4808"),
     "ALLinONE":           ("AiO (All-in-One)", "ALLinONE"),
