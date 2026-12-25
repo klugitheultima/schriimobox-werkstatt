@@ -4,6 +4,15 @@ Ein Programm für den Computer, das beim Bauen und Betreiben einer selbstgebaute
 [TonUINO](https://www.tonuino.de)-Musikbox hilft (Arduino Nano, DFPlayer Mini, RFID-Leser RC522,
 Firmware [TonUINO-TNG](https://github.com/tonuino/TonUINO-TNG)).
 
+> [!WARNING]
+> **Noch nicht (vollständig) getestet!** Dieses Programm ist ganz neu und bisher nur
+> bedingt ausprobiert. Die automatischen Tests laufen durch, aber mit echter Hardware
+> wurde noch kaum etwas geprüft: **SD-Karte formatieren und beschreiben, den Arduino Nano
+> flashen, EEPROM löschen und Aufkleber drucken** sind ungetestet. Bitte vorher eine
+> Sicherungskopie von SD-Karte und Projektordner machen. Nutzung auf eigene Gefahr –
+> Rückmeldungen und Fehlerberichte sind sehr willkommen (GitHub-Issues).
+> Windows wird noch nicht unterstützt (nur vorbereitet).
+
 Die Werkstatt hat sieben Seiten:
 
 | Seite | Wofür |
